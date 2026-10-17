@@ -5,7 +5,9 @@ for the drought-response experiments.
 
 - Climate (BCMv8, 270 m, water years): each 30 m cell takes its nearest BCM
   cell. Annual cwd, aet, pet, ppt, tmx and SPEI1-4 for the requested years,
-  plus 1981-2010 climatologies of cwd, ppt and tmx.
+  plus 1981-2010 climatologies of cwd, ppt and tmx. SPEI comes from
+  compute_spei_gev.py (GEV by L-moments, 1980-2005 reference); --spei-only
+  replaces the SPEI layers of existing files.
 - Terrain: the local SRTM-derived layers in topo/generated/ (EPSG:3310,
   about 24 x 31 m) averaged onto the AOI grid.
 - Structure, wall to wall (Earth Engine): GLAD forest height 2010,
@@ -52,6 +54,9 @@ from fetch_hls_aoi import aoi_grid, aoi_lonlat_bbox
 E = Path('/Volumes/Earth04/ecopro')
 BCM_VARS = ['cwd', 'aet', 'pet', 'ppt', 'tmx']
 SPEI_VARS = ['SPEI1', 'SPEI2', 'SPEI3', 'SPEI4']
+# GEV/L-moment SPEI (compute_spei_gev.py); the gamma SPEI of
+# BCMv8_indexes.nc4 is -inf where water year 2015 lies below its support
+SPEI_FILE = E / 'BCMv8/BCMv8_spei_gev.nc4'
 CLIM_YEARS = (1981, 2010)
 TOPO = {'elevation.nc': ['elevation'],
         'slpasp.nc': ['slope_9x9', 'northness_9x9', 'eastness_9x9'],
@@ -77,7 +82,7 @@ def bcm_layers(transform, shape, epsg, years, bcm_vars=BCM_VARS,
     tr = Transformer.from_crs(f'EPSG:{epsg}', 'EPSG:3310', always_xy=True)
     bx, by = tr.transform(X, Y)
     ann = xr.open_dataset(E / 'BCMv8/BCMv8_annual.nc4')
-    idx = xr.open_dataset(E / 'BCMv8/BCMv8_indexes.nc4')
+    idx = xr.open_dataset(SPEI_FILE)
     east, north = ann.easting.values, ann.northing.values
     # Regular grid: nearest cell by arithmetic on the cell-centre spacing
     ci = np.rint((bx.ravel() - east[0]) / (east[1] - east[0])).astype(int)
@@ -263,9 +268,16 @@ def disturbance_layers(transform, shape, epsg, years, ddir=DISTURBANCE):
                    '<aoi>_env.nc')
 @click.option('--bcm-vars', default=','.join(BCM_VARS + SPEI_VARS),
               show_default=True, help='Annual BCMv8 and SPEI variables')
+@click.option('--spei-only', is_flag=True,
+              help='Replace the SPEI layers of existing <aoi>_env.nc files '
+                   'from SPEI_FILE (their bcm_cell)')
 def main(configfile, outputdir, names, years, burn_years, project,
-         masks_only, disturbance_dir, update, bcm_vars):
+         masks_only, disturbance_dir, update, bcm_vars, spei_only):
     bcm_vars = bcm_vars.split(',')
+    if spei_only:
+        for name in names:
+            refresh_spei(outputdir / f'{name}_env.nc')
+        return
     if update:
         for name in names:
             update_env(config_aoi(configfile, name), name, outputdir, project,
@@ -328,6 +340,32 @@ def main(configfile, outputdir, names, years, burn_years, project,
         out = outputdir / f'{name}_env.nc'
         ds.to_netcdf(out, encoding={k: {'zlib': True} for k in ds.data_vars})
         click.echo(f'wrote {out} ({time.time() - t0:.0f}s)')
+
+
+def refresh_spei(path):
+    """Replace the spei<n> layers of an env file from SPEI_FILE, at each
+    pixel's stored nearest BCM cell (bcm_cell), for the years it holds"""
+    t0 = time.time()
+    old = xr.open_dataset(path)
+    cell = old.bcm_cell.values
+    r, c = cell // 10000, cell % 10000
+    idx = xr.open_dataset(SPEI_FILE)
+    win = dict(northing=slice(r.min(), r.max() + 1),
+               easting=slice(c.min(), c.max() + 1))
+    yrs = [int(y) for y in old.year.values]
+    new = {}
+    for v in [v for v in old.data_vars if v.startswith('spei')]:
+        a = idx[v.upper()].isel(**win).sel(year=yrs).values
+        new[v] = (('year', 'y', 'x'),
+                  a[:, r - r.min(), c - c.min()].astype(np.float32))
+    ds = old.drop_vars(list(new)).assign(new)
+    ds.attrs['spei'] = f'{SPEI_FILE.name} (GEV, L-moments)'
+    tmp = path.with_suffix('.tmp.nc')
+    ds.to_netcdf(tmp, encoding={k: {'zlib': True} for k in ds.data_vars})
+    old.close()
+    tmp.replace(path)
+    click.echo(f'{path.name}: replaced {", ".join(new)} '
+               f'({time.time() - t0:.0f}s)')
 
 
 def config_aoi(configfile, name):

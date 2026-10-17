@@ -23,7 +23,7 @@ analysed the same way.
 | Dataset | Location (`/Volumes/Earth04/ecopro/...`) | Notes |
 |---|---|---|
 | Landsat C2 L2 summer and June composites | `landsat_composites/<aoi>_<variant>_doy{182-273,145-190}.nc` | From `fetch_landsat_c2_ee.py` (Earth Engine). 2008–2025. Variants: `c2` (L5/7/8/9), `c2l7` (Landsat 7 only, to 2022), `c2oli` (Landsat 8/9 only). The pilots' `c2` for 2000–07 is in `landsat_composites/pre2008/`. `yosemite_rest` has `c2l7` (Jul–Sep, NDVI/NDMI/NIRv) for 2008–19 only |
-| Env, terrain, structure, masks | `env/<aoi>_env.nc` | From `aoi_env_layers.py`. BCMv8 water-year CWD/AET/PET/PPT/Tmax and SPEI1–4 (2008–2024, nearest 270 m cell); local SRTM terrain indices (`topo/generated/`); GLAD height 2010, TCC 2010/2013, LANDFIRE 2014 EVH/EVC; NEON lidar tree summaries; NLCD 2013 forest; per-year fire (MTBS, CAL FIRE FRAP, CAL FIRE prescribed burns) and FACTS harvest/salvage, 2000–2025 |
+| Env, terrain, structure, masks | `env/<aoi>_env.nc` | From `aoi_env_layers.py`. BCMv8 water-year CWD/AET/PET/PPT/Tmax and SPEI1–4 (2008–2024, nearest 270 m cell; SPEI from `BCMv8_spei_gev.nc4` since §54); local SRTM terrain indices (`topo/generated/`); GLAD height 2010, TCC 2010/2013, LANDFIRE 2014 EVH/EVC; NEON lidar tree summaries; NLCD 2013 forest; per-year fire (MTBS, CAL FIRE FRAP, CAL FIRE prescribed burns) and FACTS harvest/salvage, 2000–2025 |
 | Fire and harvest polygons | `fire/disturbance/{frap_fires,rx_fires,facts_harvest}.gpkg`; `fire/disturbance_heldout/` for the held-out grids | From `fetch_disturbance_aois.py`: CAL FIRE FRAP perimeters (all sizes), CAL FIRE prescribed-fire perimeters, USFS FACTS timber-harvest activities (EDW) |
 | Held-out site grids and masks | `config/heldout_aois.yml`; `env/{seki,yosemite_rest}_{env,mask}.nc`; `geom/seki_boundary.geojson` | From `fetch_heldout_masks.py` (2013 and 2018 trait-mosaic footprints, NPS SEQU/KICA boundary) and `aoi_env_layers.py --masks-only` (NLCD, terrain, fire and harvest only). `yosemite_rest_env.nc` also has the wall-to-wall structure and BCMv8 CWD, PPT, Tmax and SPEI4 for 2012–22 (`--update`, §47). Area of applicability: `config/heldout_aoa.yml`, `config/heldout_aoa_cells.csv.gz` (`proto_aoa.py --freeze`). Elevation strata: `config/heldout_strata.yml` (`proto_heldout_strata.py`); candidate variants in `hls_results/heldout_variants/`. Forest type: `env/{seki,yosemite_rest}_ftype.nc` (`fetch_forest_type.py ../config/heldout_aois.yml`) |
 | AVIRIS flight-line inventory | `aviris_locator/AVIRIS-{C,NG}_flight_{table.csv,s.geojson}` | [ORNL DAAC 2140](https://doi.org/10.3334/ORNLDAAC/2140) flight tables (to Aug 2024) |
@@ -36,6 +36,7 @@ analysed the same way.
 | GEDI-fused annual structure | `structure/<aoi>_gedi_fusion.nc` | From `fetch_gedi_fusion.py`: unpublished annual 30 m maps extrapolating GEDI footprints wall to wall, AlphaEarth-embedding based (RH98, cover, biomass, 2018–2025) and Landsat-model based (height, 2015–2020 and 2022), for NEON, `sierra_nf` and `stanislaus`. Source paths and sizes in `structure/record.json` (§46) |
 | ERA5-Land monthly temperature and VPD | `era5/era5_land_monthly_vpd.nc` | From `fetch_era5_land_vpd_ee.py` (Earth Engine `ECMWF/ERA5_LAND/DAILY_AGGR`), 0.1°, 1981–2022: monthly means of daily mean and maximum 2 m temperature, dewpoint, and afternoon VPD (es(daily Tmax) − ea(daily mean dewpoint)) |
 | Norlen & Goulden (2023) drought layers | `norlen_goulden2023/` | Their Dryad data (doi:10.7280/D1FQ2B), downloaded by hand: 1999–2002 and 2012–15 drought-exposure masks, dNDMI 1999→2004 and 2012→2017, and more (300 m, EPSG:5070) |
+| BCMv8 SPEI (GEV) | `BCMv8/BCMv8_spei_gev.nc4` | From `compute_spei_gev.py`: SPEI1–6 of the water-year PPT − PET, 2006–2024, GEV fitted by L-moments to 1980–2005, with the per-cell parameters (§54). Replaces the gamma SPEI of `BCMv8_indexes.nc4` in the env files |
 | BCMv8 April-1 snowpack | `BCMv8/BCMv8_pck_mar.nc` | End-of-March `pck` from the monthly BCMv8 grids, 1981–2024 (cached by `proto_drought_kind.py`) |
 
 ## Airborne imaging spectroscopy over the study boxes, 2018–2025 (`hls_results/airborne_coverage/`)
@@ -4658,6 +4659,102 @@ do two references made independently of both side with?
   - All TEAK correlations are weak (ρ ≤ 0.48). Which TEAK cells died
     remains poorly determined by any product.
 
+### 54. A finite SPEI for record-dry years (`hls_results/spei_dist/`, `BCMv8/BCMv8_spei_gev.nc4`)
+
+SPEI4 of water year 2015 was −inf over much of the study boxes: 68% of the
+`stanislaus` site pixels, 66% of `yosemite_rest`, 16% of NEON and 4% of
+`sierra_nf`. The cycle-1 forcing `spei4_min_dr` was therefore missing there,
+and the GBM took it as missing.
+- **Cause.** `append_climate_indexes.spei` fitted a three-parameter gamma by
+  maximum likelihood to each cell's 1980–2005 reference. Its lower bound sat
+  just below the driest reference year. Of 300 `stanislaus` cells, all 219
+  infinite ones lay below that bound, and 292 were drier than every
+  reference year.
+- **Not a definitional problem.** The original SPEI uses a three-parameter
+  log-logistic (Vicente-Serrano et al. 2010), not a gamma. Gamma, Pearson
+  III and log-logistic are all options in the authors' `SPEI` package
+  (Beguería et al. 2014). Stagge et al. (2015) recommend the GEV. The
+  reference stays 1980–2005, so that years not yet seen (later years,
+  forecasts) are standardized without refitting.
+
+**Design** (`proto_spei_distributions.py`).
+- **Cells.** 1,500 BCM cells under the forest pixels of each of NEON,
+  `sierra_nf`, `stanislaus` and `yosemite_rest` (6,000). SPEI1–4 of the
+  water-year P − PET.
+- **Candidates.**
+  - gamma3 (the old SPEI; maximum likelihood);
+  - by L-moments: three-parameter log-logistic, Pearson III and GEV;
+  - by maximum likelihood: skew-normal and Johnson SU;
+  - normal;
+  - Gaussian kernel density;
+  - an empirical plotting position.
+
+  z = Φ⁻¹(F) is computed from log F, so tails do not underflow.
+- **Criteria.**
+  - non-finite values in 2006–24;
+  - the share of cells whose standardized reference years pass a
+    Shapiro–Wilk test;
+  - leave-one-out over the reference years on 250 cells per site: the
+    share of probabilities below 0.05 (0.05 if the lower tail is
+    calibrated), and the score of each cell's driest reference year fitted
+    on the others (a record-dry year not seen in fitting);
+  - for the bounded fits, the distance from the reference minimum to the
+    fitted lower bound.
+
+**Results** (maxima or means over sites and spans):
+
+| Distribution | Non-finite 2006–24 (worst span) | Shapiro pass, SPEI1 / 2 / 3 / 4 | LOO below 0.05 | Driest year, LOO z (median) | 2015 SPEI4 (median of site medians) |
+|---|---|---|---|---|---|
+| gamma3 (old) | 28% | .96 / .99 / .95 / .99 | .055 | −inf in 80–100% of cells | −inf in 5–71% |
+| skew-normal | 23% | .99 / 1.0 / .98 / 1.0 | .060 | −inf in 25–97% | −3.7 |
+| Pearson III | 18% | 1.0 / 1.0 / 1.0 / 1.0 | .040 | −2.01 | −2.5 |
+| Johnson SU | 0 | .89 / 1.0 / 1.0 / .98 | .046 | −2.70 | −3.0 (min −13.0) |
+| normal | 0 | .29 / .95 / .99 / .91 | .016 | −1.59 | −2.2 |
+| kernel density | 0 | 1.0 / 1.0 / 1.0 / 1.0 | .021 | −1.64 | −2.4 |
+| empirical | 0 | — | .041 | −2.05 (every record tied) | −2.04 (tied) |
+| log-logistic (L-moments) | 0 | .69 / 1.0 / .99 / .93 | .038 | −1.81 | −2.2 |
+| **GEV (L-moments)** | **0** | **1.0 / 1.0 / 1.0 / 1.0** | **.039** | **−1.92** | **−2.5** |
+
+- **Support.** Every log-logistic fit has a lower bound. In 5% of cells it
+  lies within 0.88 reference SDs of the reference minimum, and 2015 lay
+  0.27 SD below that minimum (95th percentile 0.71 SD). Only 34% of the
+  GEV fits have a lower bound, and it lies at least 3.2 SDs below the
+  reference minimum in 95% of those.
+- **Skew-normal.** Its lower tail is so light when the fit skews right
+  that the log-probability underflows, even within the reference.
+
+**Adopted: GEV by L-moments, 1980–2005 reference**
+(`append_climate_indexes.gev_si`).
+- **Statewide product.** `compute_spei_gev.py` writes SPEI1–6 for 2006–24
+  with each cell's GEV parameters (ξ, α, k per span), so a later or
+  forecast year is standardized with `gev_z` and the stored parameters.
+  It agrees with a per-cell scipy fit to 10⁻¹⁴.
+- **Guard.** A value beyond a fitted bound gets probability 10⁻¹⁰
+  (SPEI −6.36) instead of −inf. No study-area cell reaches it (lowest
+  SPEI1–4: −1.9 to −5.8). Statewide it affects some dry, low cells: for
+  SPEI1 it is 47,045 cell-years, mostly 2014 and 2021.
+- **Env files.** `aoi_env_layers.py --spei-only` replaced the SPEI layers of
+  the NEON, `sierra_nf`, `stanislaus` and `yosemite_rest` env files. The
+  gamma versions are kept in `env/gamma_spei_backup/`. `spei4_min_dr` is
+  now finite in every cycle.
+- **What changes downstream.**
+  - The 2020–22 minimum SPEI4 barely moves (old vs new per-pixel ρ
+    0.90–1.00).
+  - The 2014–16 minimum moves a lot even where the gamma was finite (ρ
+    0.41–0.71; NEON median −3.39 → −2.57, `sierra_nf` −4.10 → −2.48).
+    Those gamma fits sat just above their lower bound.
+  - Cycle-1 results that use `spei4_min_dr` (in Env) predate this change.
+    The fixed area of applicability (§47) uses no climate and is unchanged.
+
+**Reading.**
+- **A GEV fitted by L-moments standardizes the water balance without
+  infinite values,** with the best-calibrated reference and the widest
+  margin to a lower bound. It is a recognized SPEI distribution (Stagge
+  et al. 2015).
+- **The infinities came from the maximum-likelihood gamma fit,** not from
+  bounded distributions as such: the L-moment fits place their bounds far
+  from the data.
+
 ## Summary
 
 1. **Coverage.**
@@ -4977,6 +5074,14 @@ do two references made independently of both side with?
     and Cheng et al. NAIP dead crowns both put TEAK below SOAP, as HS does.
     Their SOAP-calibrated levels put TEAK at about 0.29–0.45. All TEAK
     correlations are weak (ρ ≤ 0.48).
+46. **SPEI is now finite in record-dry years** (§54). The old SPEI fitted a
+    maximum-likelihood gamma whose lower bound sat just below the driest
+    1980–2005 year, so 2015 was −inf for up to 68% of a site. Of nine
+    candidate distributions, a GEV fitted by L-moments (Stagge et al. 2015)
+    is finite everywhere and best calibrated on held-out reference years.
+    It keeps a fixed 1980–2005 reference, with stored parameters for
+    standardizing later years. The 2014–16 minimum SPEI4 changes
+    substantially (old vs new ρ 0.41–0.71); 2020–22 barely changes.
 
 ## Code
 
@@ -5030,7 +5135,10 @@ feature sets through `pmap`. `proto_aoa.py` (`--freeze`, `--no-between`; the hel
 (`--part`, `--target`, `--fold-seeds`, `--seed-subsets`, `--tag`);
 `proto_recovery_climate.py`; `proto_trait_date.py`;
 `proto_teak_reference.py`; `--update` and `--bcm-vars` in
-`aoi_env_layers.py`; `--out-vars` in `fetch_landsat_c2_ee.py`. Run from `src/` in
+`aoi_env_layers.py`; `--out-vars` in `fetch_landsat_c2_ee.py`.
+`proto_spei_distributions.py`; `compute_spei_gev.py`;
+`append_climate_indexes.gev_lmoments`, `gev_z` and `gev_si` (the SPEI);
+`--spei-only` in `aoi_env_layers.py`. Run from `src/` in
 the `ecopro` env. Earth Engine uses the Cloud project `ecopro-509818`.
 `shap` is installed with pip. Run concurrent model jobs with
 `OMP_NUM_THREADS` set so that their threads do not exceed the cores (e.g. 3

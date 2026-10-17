@@ -6,6 +6,7 @@ import numpy as np
 import xarray as xr
 from tqdm import tqdm
 from scipy.stats import norm, gamma, fisk
+from scipy.special import gamma as gamma_fn, ndtri_exp
 from dask.distributed import Client
 from dask_jobqueue import SLURMCluster
 
@@ -34,6 +35,52 @@ def _compute_si(focus, ref, dist=gamma, prob_zero=False, fit_kwargs=None):
         cdf = dist.cdf(focus, *params)
 
     return norm.ppf(cdf)
+
+
+P_CLIP = 1e-10  # probability floor/ceiling: |SPEI| <= 6.36 outside the support
+
+
+def gev_lmoments(ref):
+    """GEV parameters (xi, alpha, k; Hosking's k, scipy's c) fitted by
+    L-moments along the last axis of ref, which may contain NaN (Hosking &
+    Wallis 1997). Returned with a trailing axis of length 1."""
+    ref = np.sort(ref, axis=-1)  # NaN last
+    n = np.isfinite(ref).sum(-1, keepdims=True).astype(float)
+    i = np.arange(ref.shape[-1], dtype=float)
+    x = np.where(np.isfinite(ref), ref, 0.0)
+    with np.errstate(all='ignore'):
+        b0 = x.sum(-1, keepdims=True) / n
+        b1 = (i / (n - 1) * x).sum(-1, keepdims=True) / n
+        b2 = (i * (i - 1) / ((n - 1) * (n - 2)) * x).sum(-1, keepdims=True) / n
+        l1, l2 = b0, 2 * b1 - b0
+        t3 = (6 * b2 - 6 * b1 + b0) / l2
+        c = 2 / (3 + t3) - np.log(2) / np.log(3)
+        k = 7.8590 * c + 2.9554 * c ** 2
+        a = l2 * k / ((1 - 2 ** -k) * gamma_fn(1 + k))
+        xi = l1 - a * (1 - gamma_fn(1 + k)) / k
+    bad = (n < 4) | ~np.isfinite(l2) | (l2 <= 0)
+    return tuple(np.where(bad, np.nan, v) for v in (xi, a, k))
+
+
+def gev_z(focus, xi, a, k):
+    """Standard normal quantile of the GEV probability of focus. Values
+    outside a fitted bound get probability P_CLIP (or 1 - P_CLIP) instead
+    of an infinite index."""
+    with np.errstate(all='ignore'):
+        arg = 1 - k * (focus - xi) / a
+        # log F = -exp(-y), y = -log(arg) / k; outside the support arg <= 0
+        logf = -np.exp(np.log(np.where(arg > 0, arg, np.nan)) / k)
+        logf = np.where(arg > 0, logf, np.where(k < 0, -np.inf, 0.0))
+        logf = np.clip(logf, np.log(P_CLIP), np.log1p(-P_CLIP))
+        logsf = np.log(-np.expm1(logf))
+        z = np.where(logf < np.log(0.5), ndtri_exp(logf), -ndtri_exp(logsf))
+    return np.where(np.isnan(focus) | np.isnan(xi), np.nan, z)
+
+
+def gev_si(focus, ref):
+    """Standardized index from a GEV fitted by L-moments to ref
+    (Stagge et al. 2015); the last axis is time"""
+    return gev_z(focus, *gev_lmoments(ref))
 
 
 def compute_si_ppf(focal_period, reference_period=None,
@@ -81,12 +128,28 @@ def spi(focal_period, reference_period=None, time_dim='year', chunk=None):
 
 
 def spei(focal_period, reference_period=None, time_dim='year', chunk=None):
-    return compute_si_ppf(
-        focal_period, reference_period,
-        reference_dist=gamma,
-        prob_zero=False,
-        time_dim=time_dim,
-        chunk=chunk
+    """SPEI from a GEV fitted by L-moments to the reference period
+    (docs/drought_response.md §54). A three-parameter gamma fitted by
+    maximum likelihood, used before, puts its lower bound just below the
+    driest reference year, so drier years (water year 2015) got -inf."""
+    if reference_period is None:
+        reference_period = focal_period
+    if chunk is not None:
+        focal_period = focal_period.chunk(chunk)
+        reference_period = reference_period.chunk(chunk)
+    new_time_dim = f'_new_{time_dim}'
+    return xr.apply_ufunc(
+        gev_si,
+        focal_period.rename({time_dim: new_time_dim}),
+        reference_period,
+        input_core_dims=[[new_time_dim], [time_dim]],
+        exclude_dims=set([time_dim]),
+        output_core_dims=[[new_time_dim]],
+        output_dtypes=[np.float64],
+        dask='parallelized',
+    ).rename({new_time_dim: time_dim}).assign_attrs(
+        {'units': 'standard deviations',
+         'distribution': 'GEV, L-moments'}
     ).transpose(*focal_period.dims)
 
 
