@@ -22,18 +22,20 @@ analysed the same way.
 
 | Dataset | Location (`/Volumes/Earth04/ecopro/...`) | Notes |
 |---|---|---|
-| Landsat C2 L2 summer and June composites | `landsat_composites/<aoi>_<variant>_doy{182-273,145-190}.nc` | From `fetch_landsat_c2_ee.py` (Earth Engine). 2008–2025. Variants: `c2` (L5/7/8/9), `c2l7` (Landsat 7 only, to 2022), `c2oli` (Landsat 8/9 only) |
+| Landsat C2 L2 summer and June composites | `landsat_composites/<aoi>_<variant>_doy{182-273,145-190}.nc` | From `fetch_landsat_c2_ee.py` (Earth Engine). 2008–2025. Variants: `c2` (L5/7/8/9), `c2l7` (Landsat 7 only, to 2022), `c2oli` (Landsat 8/9 only). The pilots' `c2` for 2000–07 is in `landsat_composites/pre2008/`. `yosemite_rest` has `c2l7` (Jul–Sep, NDVI/NDMI/NIRv) for 2008–19 only |
 | Env, terrain, structure, masks | `env/<aoi>_env.nc` | From `aoi_env_layers.py`. BCMv8 water-year CWD/AET/PET/PPT/Tmax and SPEI1–4 (2008–2024, nearest 270 m cell); local SRTM terrain indices (`topo/generated/`); GLAD height 2010, TCC 2010/2013, LANDFIRE 2014 EVH/EVC; NEON lidar tree summaries; NLCD 2013 forest; per-year fire (MTBS, CAL FIRE FRAP, CAL FIRE prescribed burns) and FACTS harvest/salvage, 2000–2025 |
 | Fire and harvest polygons | `fire/disturbance/{frap_fires,rx_fires,facts_harvest}.gpkg`; `fire/disturbance_heldout/` for the held-out grids | From `fetch_disturbance_aois.py`: CAL FIRE FRAP perimeters (all sizes), CAL FIRE prescribed-fire perimeters, USFS FACTS timber-harvest activities (EDW) |
-| Held-out site grids and masks | `config/heldout_aois.yml`; `env/{seki,yosemite_rest}_{env,mask}.nc`; `geom/seki_boundary.geojson` | From `fetch_heldout_masks.py` (2013 and 2018 trait-mosaic footprints, NPS SEQU/KICA boundary) and `aoi_env_layers.py --masks-only` (NLCD, terrain, fire and harvest only). Elevation strata: `config/heldout_strata.yml` (`proto_heldout_strata.py`); candidate variants in `hls_results/heldout_variants/`. Forest type: `env/{seki,yosemite_rest}_ftype.nc` (`fetch_forest_type.py ../config/heldout_aois.yml`) |
+| Held-out site grids and masks | `config/heldout_aois.yml`; `env/{seki,yosemite_rest}_{env,mask}.nc`; `geom/seki_boundary.geojson` | From `fetch_heldout_masks.py` (2013 and 2018 trait-mosaic footprints, NPS SEQU/KICA boundary) and `aoi_env_layers.py --masks-only` (NLCD, terrain, fire and harvest only). `yosemite_rest_env.nc` also has the wall-to-wall structure and BCMv8 CWD, PPT, Tmax and SPEI4 for 2012–22 (`--update`, §47). Area of applicability: `config/heldout_aoa.yml`, `config/heldout_aoa_cells.csv.gz` (`proto_aoa.py --freeze`). Elevation strata: `config/heldout_strata.yml` (`proto_heldout_strata.py`); candidate variants in `hls_results/heldout_variants/`. Forest type: `env/{seki,yosemite_rest}_ftype.nc` (`fetch_forest_type.py ../config/heldout_aois.yml`) |
 | AVIRIS flight-line inventory | `aviris_locator/AVIRIS-{C,NG}_flight_{table.csv,s.geojson}` | [ORNL DAAC 2140](https://doi.org/10.3334/ORNLDAAC/2140) flight tables (to Aug 2024) |
-| WDTS traits and canopy water | `wdts/<aoi>_traits.nc`, `wdts/<aoi>_cwc.nc` | As before. `fetch_wdts_cwc.py` now also saves `nadir_dist`. `stanislaus` traits (Tahoe box, UTM 11) are warped onto the UTM 10 AOI grid with nearest neighbour; no canopy water there yet |
+| WDTS traits and canopy water | `wdts/<aoi>_traits.nc`, `wdts/<aoi>_cwc.nc` | As before. `fetch_wdts_cwc.py` now also saves `nadir_dist`. `stanislaus` traits (Tahoe box, UTM 11) are warped onto the UTM 10 AOI grid with nearest neighbour; no canopy water there yet. Spring and fall 2013–15 mosaics: `wdts/<aoi>_traits_{spring,fall}.nc` (§52). `yosemite_rest` has the 2018 mosaic |
 | Geology | `env/<aoi>_geology.nc`; source in `geology/` | From `fetch_geology.py`: USGS State Geologic Map Compilation, California (1:750,000), grouped into granitic, volcanic, metamorphic, surficial and other on the 30 m grids |
 | Reflectance caches for emulated retrievals | `wdts/sim/<aoi>_refl<year>.nc`, `wdts/sim/<aoi>_refl_<yymmdd>_<product>.nc`, `wdts/sim/<aoi>_l8_<date>.nc` | From `proto_spaceborne_sim.py refl` (2013; 2018 for NEON and `sierra_nf`; 2013 for `stanislaus`), `proto_spaceborne_ts.py refl` (NEON and `sierra_nf`: 2013-05-03 and 2013-06-26 from ORNL DAAC 2391; 2018-06-22 and 2018-08-28 from ORNL DAAC 2154) and `fetch_landsat_c2_ee.py --scene` (2013-05-04, 05-20, 06-05, 06-21, 07-07, 07-23 (no clear pixels), 08-08; 2013-05-27 (no clear pixels), 06-12 and 06-28 Tahoe; 2018-06-19, 07-05, 07-21, 08-06, 08-22, 09-07; 2018-06-26 Tahoe) |
 | NAIP-based tree mortality (SOAP/TEAK) | `stovall2019/ALLtrees_v2.csv`; `queally2025/{mortality,sites}.tif`, `queally2025/vardf.csv` | From `fetch_stovall2019.py`: Stovall et al. (2019), figshare 7609193 v4 (CC BY 4.0), about 1.8 M NEON-2013 lidar crowns with NAIP 2009–2016 crown mortality. From `fetch_queally2025.py`: the 30 m grid of Queally et al. (2025), Zenodo 13436293 (CC BY 4.0), with its NAIP flight-line mask. Both save `record.json` |
 | Airborne lidar structure | `lidar/<aoi>_lidar.nc`; raw in `lidar/aso/`, `lidar/lvis2008/` | From `fetch_lidar_structure.py`: ASO 2014–17 composite (Ferraz et al. 2020) and LVIS Sep 2008 footprints on the 30 m grids. Coverage and sources: `lidar_coverage.md` |
 | Landsat-based canopy water content | `brodrick2019/<aoi>_cwc.nc`; raw in `brodrick2019/raw/` | From `fetch_brodrick2019.py`: the dry-season (Jul–Aug) 30 m CWC of Brodrick et al. (2019), PANGAEA 897276 (CC BY 4.0), for 2011, 2013, 2014 and 2015 (no 2012 map exists), with the percent changes 2011 → 2013/2014/2015. Saves `record.json` |
 | GEDI-fused annual structure | `structure/<aoi>_gedi_fusion.nc` | From `fetch_gedi_fusion.py`: unpublished annual 30 m maps extrapolating GEDI footprints wall to wall, AlphaEarth-embedding based (RH98, cover, biomass, 2018–2025) and Landsat-model based (height, 2015–2020 and 2022), for NEON, `sierra_nf` and `stanislaus`. Source paths and sizes in `structure/record.json` (§46) |
+| ERA5-Land monthly temperature and VPD | `era5/era5_land_monthly_vpd.nc` | From `fetch_era5_land_vpd_ee.py` (Earth Engine `ECMWF/ERA5_LAND/DAILY_AGGR`), 0.1°, 1981–2022: monthly means of daily mean and maximum 2 m temperature, dewpoint, and afternoon VPD (es(daily Tmax) − ea(daily mean dewpoint)) |
+| BCMv8 April-1 snowpack | `BCMv8/BCMv8_pck_mar.nc` | End-of-March `pck` from the monthly BCMv8 grids, 1981–2024 (cached by `proto_drought_kind.py`) |
 
 ## Airborne imaging spectroscopy over the study boxes, 2018–2025 (`hls_results/airborne_coverage/`)
 
@@ -3810,6 +3812,834 @@ At SOAP (783 cells) RH98 loss gives −0.22 and −0.31, at TEAK −0.15 and
 - The 2019–20 3DEP lidar reference of the same epoch is not in this
   section.
 
+### 47. The area of applicability of both held-out sites, fixed in advance (`hls_results/aoa_frozen/`, `config/heldout_aoa.yml`)
+
+§44 measured the AOA (Meyer & Pebesma 2021) for `stanislaus` only. This
+section adds the Yosemite-box remainder (`yosemite_rest`). It asks whether
+one deficit variable is enough to push the test cells outside. It then fixes
+each test cell's AOA membership before any 2020–22 response of these sites
+is computed. Predictors only.
+
+**Design** (`proto_aoa.py --freeze`, as §44).
+- **New predictors for `yosemite_rest`.** Its env file had masks and terrain
+  only, and has been extended:
+  - `aoi_env_layers.py --update` adds the wall-to-wall structure and BCMv8
+    CWD, PPT, Tmax and SPEI4 for 2012–22 with the 1981–2010 normals;
+  - the cycle-1 `c2l7` composite, fetched for 2008–19 only (`--out-vars
+    ndvi,ndmi,nirv`), so no 2020–25 Landsat of the site exists on disk;
+  - the 2018-06-22 trait mosaic (`fetch_wdts_traits.py`);
+  - two June 2018 Landsat 8 dates: 2018-06-19, the pilots' date (WRS-2 path
+    42, 83% of the grid clear), and 2018-06-26 (path 43).
+- **Test cells and their L1 scene.** Each test cell takes the first scene
+  that covers it. `yosemite_rest` has 234,713 test cells: 224,297 use the
+  2018-06-19 scene, 3,892 use 2018-06-26, and 6,524 have no clear scene.
+- **Complete cells.** With every feature, `stanislaus` has 48,873–49,020 and
+  `yosemite_rest` 177,875–186,162. Most of the missing `yosemite_rest` cells
+  lie outside the 2018 trait mosaic.
+- **Reduced-climate variants** (Goulden & Bales 2019; Young et al. 2017).
+  The no-climate set plus one deficit variable: the 2020–22 cumulative CWD
+  anomaly, or its mean.
+- **Training, weights and threshold.** As in §44: 35,567 complete pilot
+  conifer cells, NDMI-recovery permutation weights (NIRv as the check), and
+  the Q75 + 1.5 IQR threshold.
+- **Guard.** 28 files opened (`aoa_frozen/aoa_inputs.txt`). For the held-out
+  sites these are only their env, mask, forest-type, trait and 2018 scene
+  files and the 2008–19 `c2l7` composites. No `c2oli` file and no cycle-2
+  table of a held-out site was opened.
+
+**Share of the test cells inside the AOA** (% of complete cells; NDMI / NIRv
+weights; frozen elevation strata):
+
+| Site | Features | All | q1 (low) | q2 | q3 | q4 (high) |
+|---|---|---|---|---|---|---|
+| `stanislaus` | Env+S+Leg+T18+L1 (the model) | 0.0 / 0.0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| | without the 2020–22 anomalies | 6.0 / 0.6 | 0 / 0 | 0 / 0 | 1.5 / 0.2 | 22.9 / 2.2 |
+| | no climate + cumulative CWD anomaly | 64.3 / 69.8 | 36.7 / 40.7 | 53.8 / 62.7 | 77.8 / 85.2 | 89.1 / 90.8 |
+| | **no climate (fixed)** | **63.4 / 68.4** | 36.6 / 39.9 | 53.7 / 60.1 | 75.9 / 83.6 | 87.9 / 90.5 |
+| `yosemite_rest` | Env+S+Leg+T18+L1 (the model) | 24.2 / 20.3 | 12.5 / 10.1 | 26.1 / 22.3 | 37.0 / 31.6 | 24.2 / 19.7 |
+| | Env+S+T18+L1 (no legacy) | 19.4 / 16.7 | 10.8 / 9.1 | 21.2 / 20.4 | 28.9 / 25.3 | 18.0 / 12.1 |
+| | without the 2020–22 anomalies | 61.4 / 51.4 | 65.8 / 58.4 | 67.4 / 60.3 | 65.0 / 51.3 | 37.2 / 23.3 |
+| | no climate + cumulative CWD anomaly | 78.6 / 80.4 | 72.5 / 79.2 | 86.1 / 90.5 | 88.4 / 86.3 | 63.1 / 56.9 |
+| | **no climate (fixed)** | **79.1 / 79.2** | 76.4 / 79.9 | 85.0 / 88.7 | 88.4 / 84.8 | 60.3 / 53.5 |
+
+The mean CWD anomaly gives the same shares as the cumulative one. The
+`stanislaus` rows reproduce §44.
+
+**Fixed membership** (`config/heldout_aoa.yml`,
+`config/heldout_aoa_cells.csv.gz`).
+- **Contents.** The no-climate set with NDMI-recovery weights. The config
+  holds the feature list, weights, standardization, threshold (0.227), the
+  training-set definition (35,567 cells) and the date. The cells file holds
+  each test cell's DI and `inside_aoa`. A test cell missing any feature is
+  outside.
+- **Counts.**
+  - `stanislaus`: 31,056 of 49,442 test cells inside (62.8%; 63.4% of the
+    49,012 complete).
+  - `yosemite_rest`: 141,015 of 234,713 (60.1%; 79.1% of the 178,177
+    complete).
+- **Joining.** `build_cycle` joins `inside_aoa` to a held-out site's cycle-2
+  table (`proto_response_transfer.aoa_flags`). Held-out results will be
+  reported inside the AOA, outside it, and over all cells.
+
+**Reading.**
+- **One deficit variable does not push the cells outside.** Adding the
+  2020–22 CWD anomaly to the no-climate space leaves the shares unchanged
+  (`stanislaus` 64 vs 63%; `yosemite_rest` 79 vs 79%). In the Tahoe box the
+  precipitation anomaly and the normals put the cells outside; in the
+  Yosemite-box remainder, the precipitation and Tmax anomalies.
+- **The Yosemite-box remainder is much closer to the pilots than the Tahoe
+  box is.** A quarter of its complete cells lie inside the AOA even with the
+  full 2020–22 forcing (24 / 20%), against none in `stanislaus`. It shares
+  the pilots' drought climate.
+- **The strata are covered differently.** In `yosemite_rest` the high
+  stratum (above 2,813 m) is the least covered (60 / 54% without climate).
+  Elevation is the largest difference to the nearest training cell there,
+  then slope and legacy. In `stanislaus` the low stratum is the least
+  covered.
+- **The fixed stratum.** About 60% of both sites' test cells, counting cells
+  without traits as outside:
+  - no-climate AOA, inside: 62.8% of the Tahoe-box test cells and 60.1% of
+    the Yosemite-box ones;
+  - inside with the 2020–22 forcing: none of the Tahoe-box test cells and
+    24% of the complete Yosemite-box ones.
+
+### 48. How did the 2020–22 drought differ from 2012–16? (`hls_results/drought_kind/`)
+
+The 2020–22 drought has been described as hotter than 2012–16 (Williams et
+al. 2022), and the second-drought test assumes that the two droughts' forcing
+has a similar spatial pattern. This section checks both from the predictors
+alone. No Landsat composite or response of any site is opened.
+
+**Design** (`proto_drought_kind.py`).
+- **Cells.** 90 m cells:
+  - the pilots' undisturbed forest cells: NEON 26,672 and `sierra_nf` 20,809;
+  - the held-out conifer test cells (§39): `stanislaus` 49,442 and
+    `yosemite_rest` 234,713. Their climate comes straight from BCMv8, since
+    their env files hold only 2012–22.
+- **Forcing per cell.**
+  - From the nearest BCMv8 270 m cell (water years): CWD, P − AET, the annual
+    Tmax (the warmest month's mean daily maximum), precipitation as % of
+    normal, and end-of-March snowpack as April-1 SWE (% of normal, cells with
+    a normal above 10 mm). The snowpack comes from the monthly grids, cached
+    in `BCMv8/BCMv8_pck_mar.nc`.
+  - From the nearest ERA5-Land 0.1° cell (`fetch_era5_land_vpd_ee.py`):
+    May–Sep mean daily Tmax and afternoon VPD (es(daily Tmax) − ea(daily mean
+    dewpoint)).
+- **Anomalies.** Against 1981–2010, averaged over 2012–16 (and its 2014–16
+  core) and 2020–22. The cumulative CWD anomaly sums the drought years.
+- **Per unit deficit.** Per site, an OLS of each cell-year's Tmax or VPD
+  anomaly on its CWD anomaly and a 2020–22 indicator, over the drought
+  years. The indicator is how much hotter a 2020–22 year was at the same
+  deficit. The CI is a 5 km block bootstrap.
+- **Guard.** The `proto_aoa.py` file-open logger. The run opened only BCMv8,
+  ERA5-Land and the env, forest-type and mask files
+  (`drought_kind_inputs.txt`).
+
+**The two droughts, per year** (cell medians; 2012–16 → 2020–22):
+
+| Site | CWD anom. (mm yr⁻¹) | P, % of normal | May–Sep Tmax anom. (°C) | May–Sep VPD anom. (kPa) | Apr-1 SWE, % of normal |
+|---|---|---|---|---|---|
+| NEON | 90 → 99 | 58 → 56 | +1.1 → +2.4 | +0.22 → +0.45 | 24 → 34 |
+| `sierra_nf` | 78 → 102 | 61 → 55 | +1.0 → +2.5 | +0.19 → +0.41 | 35 → 32 |
+| `stanislaus` | 57 → 84 | 72 → 67 | +0.7 → +2.4 | +0.11 → +0.40 | 29 → 20 |
+| `yosemite_rest` | 70 → 76 | 64 → 59 | +0.9 → +2.3 | +0.14 → +0.33 | 39 → 51 |
+
+**Hotter at the same deficit, and how similar the spatial pattern is:**
+
+| Site | Tmax at same CWD (°C) | VPD at same CWD (kPa) | ρ CWD anom. | ρ P − AET | ρ VPD | ρ May–Sep Tmax |
+|---|---|---|---|---|---|---|
+| NEON | +1.37 [1.28, 1.49] | +0.21 [0.20, 0.22] | 0.86 | 0.97 | 0.88 | −0.01 |
+| `sierra_nf` | +1.46 [1.37, 1.55] | +0.23 [0.22, 0.24] | 0.57 | 0.91 | 0.77 | −0.77 |
+| `stanislaus` | +1.51 [1.46, 1.56] | +0.24 [0.23, 0.25] | 0.86 | 0.72 | 0.45 | 0.54 |
+| `yosemite_rest` | +1.44 [1.39, 1.48] | +0.19 [0.18, 0.20] | 0.71 | 0.92 | 0.77 | 0.11 |
+| all four, pooled | | | 0.69 | 0.90 | 0.64 | 0.20 |
+
+The ρ columns are the per-cell Spearman ρ between the 2012–16 and 2020–22
+anomalies. ERA5-Land is a 9 km grid, so its ρ rests on a few dozen grid
+cells per site.
+
+**By elevation** (`drought_kind_elevation.csv`; median 2020–22 minus 2012–16
+per 200 m band):
+- **CWD.** The rise is largest at 800–2,000 m (+15 to +44 mm yr⁻¹) and near 0
+  above 2,400 m. It falls with elevation within every site (ρ −0.18 to
+  −0.64); at NEON the lowest bands (400–600 m) rise most (+30 to +37).
+- **VPD.** The rise is largest low down: +0.30 to +0.33 kPa at 800 m in
+  `stanislaus` and `yosemite_rest`, against +0.16 above 2,600 m.
+- **Snowpack.** SWE was lower in 2020–22 at 1,600–1,800 m (−5 to −21% of
+  normal) and higher above 2,200 m.
+- **`yosemite_rest` by frozen stratum.** The CWD rise is +22, −1, +4 and
+  +10 mm yr⁻¹ from q1 to q4. The lowest stratum had no April-1 snow in
+  2020–22.
+
+**Reading.**
+- **The second drought differed in kind, not only in where it struck.** Per
+  year it was about as dry as 2012–16:
+  - precipitation 55–67% of normal in both;
+  - the CWD anomaly similar or larger;
+  - the cumulative deficit smaller, because it lasted three years, not five.
+
+  It was much hotter. May–Sep Tmax ran 2.3–2.5 °C above normal against
+  0.7–1.1 °C, and VPD 2–3.5 times the 2012–16 anomaly. At the same CWD
+  anomaly a 2020–22 year was 1.4–1.5 °C hotter and 0.19–0.24 kPa more
+  evaporative, in every site. CWD reflects that extra demand only in part.
+- **The deficit's spatial pattern is similar; the heat's is not.** Within
+  sites the CWD anomalies of the two droughts rank cells alike (ρ
+  0.57–0.86; 0.69 pooled), and P − AET more so (0.72–0.97). The heat
+  anomaly does not (ρ −0.77 to +0.54).
+- **The extra deficit was not upslope.** It concentrated at low and middle
+  elevations, as did the extra VPD. Above about 2,200 m, 2020–22 had more
+  snow than 2012–16. Among the sites, the Tahoe box had the largest rise in
+  deficit (+27 mm yr⁻¹) and the Yosemite-box remainder the smallest (+7).
+- **For the second-drought models.** A forcing set of CWD and precipitation
+  alone understates 2020–22. The VPD and warm-season Tmax anomalies should
+  be part of the cycle forcing.
+
+### 49. Is the reversal of resilience ranks between droughts built in? (`hls_results/legacy_baseline/`)
+
+Cells that kept more of their canopy through 2012–16 recovered less from
+2020–22. The cycle-1 → cycle-2 rank correlation of resilience is −0.41 to
+−0.62 (§4, §35). Three things could build part of that in:
+- **The shared window.** Cycle-1 resilience ends at the 2017–19 window and
+  cycle-2 resilience starts from it.
+- **Mean reversion.**
+- **Overshoot.** Less resistant trees recover more (Lloret et al. 2011). A
+  wet recovery can overshoot the pre-drought canopy (Jump et al. 2017;
+  Zhang et al. 2021).
+
+This section tests each at the pilots, whose cycle-2 responses already
+exist.
+
+**Design** (`proto_legacy_baseline.py`).
+- **Cells.** 90 m pilot cells undisturbed through 2025 and valid in every
+  year 2008–25: NEON 26,596 and `sierra_nf` 20,805.
+- **Composites.** The harmonized `c2` composites (L5/7/8/9, Roy et al.
+  2016), so no window changes sensor. `build_cycle`'s `c2l7` / `c2oli`
+  responses are the reference.
+- **Baseline.** The cycle-2 responses against 2008–11 as well as 2017–19.
+  - The cycle-1 → cycle-2 Spearman ρ of each response, with 1 km
+    block-bootstrap CIs.
+  - The legacy gain (Env+S → Env+S+Leg) for each cycle-2 response:
+    `hgb_tuned`, 1 km block CV, averaged over fold seeds 11–15.
+- **Coupling-free pair.** Cycle-1 resilience against cycle-2 recovery
+  (2023–25 against 2020–22). These two share no window.
+- **Null.** Windows with no drought between them. R1 = W2 − W1 and
+  R2 = W3 − W2, with W1 = 2000–03, W2 = 2004–07 and W3 = 2008–11, from the
+  pilots' 2000–07 `c2` composites (`landsat_composites/pre2008/`). Also
+  single years 2008/09/10 and 2009/10/11.
+- **Depletion vs overshoot.** Cycle-2 NDMI resistance (2017–19 baseline) on
+  Env+S plus each of the following, alone and all together (R² gain and
+  partial ρ of cross-fitted residuals):
+  - canopy loss measured without Landsat:
+    - NEON: the share of 2013 crown area in Hemming-Schroeder lidar trees
+      dead by 2019;
+    - both pilots: the 2015 → 2019 change in GEDI-fused canopy height
+      (`h_lsm`);
+  - overshoot, the positive part of cycle-1 NDMI resilience;
+  - cycle-1 NDMI resistance.
+
+  Cells with every candidate: NEON 3,830 (limited by the lidar trees) and
+  `sierra_nf` 20,796.
+
+**Cycle-1 resilience against the cycle-2 responses** (Spearman ρ, NDMI /
+NIRv):
+
+| Site | Source | Cycle-2 resilience, 2017–19 base | Cycle-2 resilience, 2008–11 base | Cycle-2 recovery (no shared window) |
+|---|---|---|---|---|
+| NEON | `c2l7` / `c2oli` | −0.41 / −0.62 | — | −0.35 / −0.56 |
+| | `c2` | −0.29 / −0.47 | +0.73 / +0.35 | −0.15 / −0.21 |
+| `sierra_nf` | `c2l7` / `c2oli` | −0.23 / −0.47 | — | −0.08 / −0.39 |
+| | `c2` | −0.09 / −0.31 | +0.71 / +0.53 | 0.00 / −0.08 |
+
+**Null without a drought** (Spearman ρ of R1 with R2, NDMI / NIRv):
+
+| Site | 4-year windows 2000–03 / 04–07 / 08–11 | Single years 2008/09/10 | Single years 2009/10/11 |
+|---|---|---|---|
+| NEON | +0.31 / −0.03 | −0.41 / −0.45 | +0.06 / +0.13 |
+| `sierra_nf` | +0.48 / +0.08 | −0.27 / −0.55 | −0.04 / −0.27 |
+
+**Legacy gain in R²** (Env+S → Env+S+Leg, fold-seed mean, NDMI / NIRv):
+
+| Site | Cycle-2 response | 2017–19 base | 2008–11 base |
+|---|---|---|---|
+| NEON | resistance | +0.098 / +0.134 | +0.351 / +0.242 |
+| | resilience | +0.058 / +0.069 | +0.459 / +0.278 |
+| | recovery | +0.067 / +0.035 | (same) |
+| `sierra_nf` | resistance | +0.087 / +0.160 | +0.521 / +0.390 |
+| | resilience | +0.081 / +0.081 | +0.441 / +0.296 |
+| | recovery | +0.134 / +0.094 | (same) |
+
+**Depletion vs overshoot** (cycle-2 NDMI resistance; R² gain over Env+S
+[95% CI]; partial ρ):
+
+| Added to Env+S | NEON (3,830) | `sierra_nf` (20,796) |
+|---|---|---|
+| lidar-tree canopy loss 2013 → 2019 | +0.006 [−0.003, +0.016]; ρ −0.06 [−0.12, +0.01] | — |
+| GEDI-fused height change 2015 → 2019 | +0.003 [−0.010, +0.018]; ρ +0.01 | +0.007 [+0.001, +0.015]; ρ −0.03 [−0.06, 0.00] |
+| overshoot (positive cycle-1 resilience) | +0.007 [−0.004, +0.019]; ρ +0.01 | +0.040 [+0.027, +0.053]; ρ +0.12 [+0.09, +0.15] |
+| cycle-1 resistance | +0.051 [+0.027, +0.084]; ρ +0.13 [+0.03, +0.22] | +0.058 [+0.046, +0.071]; ρ +0.17 [+0.13, +0.21] |
+| all | +0.072 [+0.036, +0.118] | +0.070 [+0.054, +0.087] |
+
+**Reading.**
+- **The reversal is stronger than mean reversion alone.** With the same
+  window structure and no drought between windows, 4-year windows give ρ
+  −0.03 to +0.48, not negative. Only single-year windows, whose noise is
+  close to independent between years, come near the observed values.
+- **But much of it rides on the shared 2017–19 window and on the sensor.**
+  - Measured against 2008–11, the "reversal" turns into a strong positive
+    correlation (+0.35 to +0.73). Both responses then share the 2008–11
+    window, so the sign follows the shared window.
+  - Against cycle-2 recovery, which shares no window, the correlation is
+    weaker:
+    - NEON −0.35 / −0.56 on the original composites, −0.15 / −0.21 on the
+      harmonized ones;
+    - `sierra_nf` −0.08 / −0.39, and 0.00 / −0.08.
+
+    The original pair puts Landsat 7 in the 2017–19 window of cycle 1 and
+    OLI in that of cycle 2, so part of the original reversal may be
+    sensor-related.
+- **The legacy gain depends on the baseline the two cycles share.** On the
+  2017–19 baseline Leg adds +0.06 to +0.16 to every cycle-2 response. On the
+  2008–11 baseline it adds +0.24 to +0.52 to resistance and resilience,
+  which then share their baseline with the cycle-1 responses. The
+  baseline-free gain is the recovery row: +0.035 to +0.134.
+- **Neither depletion nor overshoot explains the legacy effect.**
+  - Canopy loss measured by lidar or by the GEDI-fused height adds nothing
+    at either pilot.
+  - Overshoot adds +0.04 at `sierra_nf` with a positive partial ρ: more
+    2017–19 overshoot, more resistance in 2020–22. That is the opposite of
+    a structural overshoot that a later drought pares back. At NEON it adds
+    nothing.
+  - What carries the legacy effect is cycle-1 resistance itself (partial ρ
+    +0.13 / +0.17): cells that held up in 2012–16 held up again.
+- **For the legacy rule.** Report legacy gains on the cycle-2 recovery, or
+  on responses that share no window with cycle 1, next to the 2017–19-based
+  ones. Read the resilience reversal as at most partly a dampening effect.
+- **Not done.** Overlap with the Norlen & Goulden (2023) 1999–2002 drought
+  mask: Dryad's download API refused unauthenticated requests.
+
+### 50. Is the mortality trait gain a matter of forest composition? (`hls_results/mortality_composition/`)
+
+The NEON 2013 lidar trees absorb the mortality trait gain at NEON (§5,
+§41). One reading is that lidar and traits both stand in for composition.
+Tall Sierra Nevada stands die more largely because they hold more fir and
+pine and less oak (Stephenson & Das 2020). Fir and pine also die under
+different stresses and agents (Stephenson et al. 2019). Bark beetles key
+on host density (Koontz et al. 2021), and the cover of trees taller than a
+tree predicts its death (Ma et al. 2023). This section reruns the lidar
+ladder within composition groups, splits the structural-carbon sign of
+§45 by damage agent, and tests density forms beyond the lidar trees.
+
+**Design** (`proto_mortality_composition.py`; NEON, cycle 1, 90 m,
+`hgb_tuned`, weighted by tree count, 1 km block CV).
+- **Targets.** The lidar-tree cohort (HS) on all 6,866 lidar cells and on
+  the 4,028 common cells, and the NAIP-based cohort (Stovall) on the
+  common cells (§41).
+- **Sanity check.** The `hgb` ladder on all cells reproduces §41 to the
+  last digit: +T 0.079, +L 0.127, +L+T 0.021, +L+Tres −0.002.
+- **Composition groups** (LANDFIRE 2014 EVT shares of the valid pixels):
+  - conifer cells: ≥ 0.5 conifer, the held-out test-cell rule of §39.
+    That is 6,056 of 6,866 cells, and 3,482 of the 4,028 common cells.
+  - pine: ≥ 0.5 pine-dominated mixed conifer or pine (1,159 / 880).
+  - fir: ≥ 0.5 white-fir mixed conifer or red fir (4,771 / 2,523).
+  - white-fir mixed conifer alone (1,518 / 829).
+
+  There is no per-crown species, so these are stand types, not the hosts
+  of the dead trees. The conifer ladders were also run under
+  `--fold-seed` 1–3.
+- **Agents.** Each cell's dominant agent in the 2014–17 ADS mortality
+  polygons, if it covers ≥ 0.25 of the cell: fir engraver, western pine
+  beetle (WPB), mountain pine beetle (MPB), or other (Jeffrey pine beetle,
+  drought, flatheaded borer). Cells with no mapped mortality form their
+  own group.
+  - The structural-carbon score of §45 is residualized on Env+S, then on
+    Env+S+L, over all cells. Its within-stratum ρ with mortality is taken
+    within each agent group: aridity tercile × 200 m strata of ≥ 30 cells,
+    500 block draws.
+  - With ≥ 30-cell strata the all-cell values (+0.105, +0.122, +0.147 on
+    Env+S) differ slightly from §45's ≥ 100-cell strata (+0.113, +0.119,
+    +0.150).
+- **Density forms**, from the live 2013 lidar trees per 90 m cell:
+  - stems per ha;
+  - host-density proxies: stems × EVT pine share, and stems × EVT fir
+    share;
+  - CCTH: the crown area of trees taller than the cell's median tree, per
+    cell area (after Ma et al. 2023).
+
+  Each is added to Env+S+L− (L without its tree count) and, except stems,
+  to Env+S+L. Reported: the R² gain and the within-stratum partial ρ (the
+  form against the out-of-fold residual of mortality on the base).
+
+**The lidar ladder within composition groups** (R² gain [95% CI];
+default fold assignment; conifer rows also give the range over fold
+seeds 1–3):
+
+| Target | Cells | n | Env+S R² | +T over Env+S | +L over Env+S | +L+T over +L | **+L+Tres over +L** |
+|---|---|---|---|---|---|---|---|
+| HS, all | all | 6,866 | 0.38 | +0.095 [0.048, 0.155] | +0.143 | +0.010 [−0.011, 0.030] | **−0.000** [−0.013, 0.013] |
+| | conifer | 6,056 | 0.41 | +0.085 [0.057, 0.116] (0.075–0.104) | +0.111 | +0.029 [0.012, 0.047] (0.010–0.056) | **+0.008** [−0.004, 0.022] (−0.018 to +0.025) |
+| | pine | 1,159 | 0.27 | **+0.192** [0.138, 0.249] | +0.293 | +0.040 [0.008, 0.073] | +0.007 [−0.009, 0.024] |
+| | fir | 4,771 | 0.17 | +0.044 [0.024, 0.066] | +0.043 | +0.013 [−0.007, 0.035] | +0.003 [−0.010, 0.017] |
+| | white fir | 1,518 | 0.09 | +0.062 [0.023, 0.099] | +0.048 | +0.022 [−0.018, 0.062] | +0.031 [−0.015, 0.072] |
+| HS, common | all | 4,028 | 0.44 | +0.104 [0.066, 0.143] | +0.154 | +0.031 [0.017, 0.046] | +0.003 [−0.009, 0.015] |
+| | conifer | 3,482 | 0.42 | +0.096 [0.051, 0.143] (0.113–0.152) | +0.150 | +0.024 [0.009, 0.041] (0.021–0.041) | +0.022 [0.009, 0.037] (−0.005 to +0.019) |
+| | pine | 880 | 0.27 | **+0.160** [0.064, 0.258] | +0.306 | +0.024 [−0.011, 0.062] | +0.015 [−0.008, 0.038] |
+| | fir | 2,523 | 0.13 | +0.039 [0.011, 0.071] | +0.039 | +0.044 [0.022, 0.067] | −0.005 [−0.024, 0.015] |
+| | white fir | 829 | −0.01 | +0.037 [0.008, 0.071] | +0.033 | −0.001 [−0.039, 0.034] | +0.001 [−0.023, 0.025] |
+| Stovall, common | all | 4,028 | 0.43 | +0.079 [0.054, 0.109] | +0.124 | +0.016 [−0.003, 0.035] | +0.003 [−0.014, 0.023] |
+| | conifer | 3,482 | 0.36 | +0.076 [0.032, 0.118] (0.041–0.088) | +0.149 | −0.001 [−0.033, 0.028] (0.025–0.032) | −0.015 [−0.041, 0.009] (−0.013 to +0.006) |
+| | pine | 880 | 0.13 | **+0.112** [0.016, 0.201] | +0.218 | −0.004 [−0.096, 0.057] | +0.001 [−0.093, 0.078] |
+| | fir | 2,523 | 0.34 | +0.068 [0.015, 0.132] | +0.098 | +0.040 [0.016, 0.070] | +0.024 [0.002, 0.050] |
+| | white fir | 829 | 0.27 | +0.097 [0.019, 0.178] | +0.203 | +0.017 [−0.011, 0.057] | +0.022 [−0.007, 0.052] |
+
+**Structural carbon and mortality by dominant ADS agent** (within-stratum
+ρ [95% CI], cells; MPB has 55 common cells, too few to estimate):
+
+| Agent | Residual on | HS, all | HS, common | Stovall, common |
+|---|---|---|---|---|
+| all cells | Env+S | +0.105 [0.062, 0.145] (6,731) | +0.122 [0.072, 0.171] (3,924) | +0.147 [0.094, 0.200] |
+| | Env+S+L | +0.067 [0.018, 0.107] | +0.074 [0.023, 0.127] | +0.101 [0.048, 0.150] |
+| fir engraver | Env+S | +0.077 [0.032, 0.141] (3,984) | +0.108 [0.051, 0.176] (2,190) | +0.140 [0.067, 0.205] |
+| | Env+S+L | **+0.055** [0.009, 0.119] | **+0.079** [0.016, 0.153] | **+0.117** [0.043, 0.181] |
+| WPB | Env+S | +0.162 [0.061, 0.249] (1,229) | +0.136 [0.029, 0.241] (948) | +0.138 [0.009, 0.259] |
+| | Env+S+L | +0.037 [−0.051, 0.125] | +0.012 [−0.089, 0.120] | +0.026 [−0.084, 0.135] |
+| MPB | Env+S | +0.145 [0.047, 0.232] (391) | – | – |
+| | Env+S+L | **+0.135** [0.045, 0.205] | – | – |
+| other | Env+S | +0.086 [−0.054, 0.216] (503) | +0.084 [−0.054, 0.289] (301) | +0.220 [0.121, 0.311] |
+| | Env+S+L | +0.034 [−0.102, 0.165] | +0.063 [−0.098, 0.291] | +0.103 [−0.006, 0.217] |
+| no mapped mortality | Env+S | +0.099 [−0.057, 0.206] (560) | +0.030 [−0.101, 0.149] (392) | +0.077 [−0.109, 0.253] |
+
+Mean mortality (HS, all) is highest in WPB cells: 0.41, against 0.24 in
+fir-engraver cells and 0.16 with no mapped mortality.
+
+**Density forms** (all cells / conifer cells):
+- **None adds skill to lidar.** Every R² gain lies between −0.018 and
+  +0.018 over Env+S+L− or Env+S+L, and most CIs span 0. The two that
+  exclude 0 point in opposite directions.
+- **The tree count adds nothing.** Dropping it from L changes Env+S+L R²
+  by at most 0.02 either way (HS, all: 0.525 vs 0.528).
+- **Within-stratum partial ρ:**
+
+  | Form | Partial ρ, range over the six runs | Raw ρ (all / conifer cells) |
+  |---|---|---|
+  | fir host-density proxy | +0.03 to +0.09, positive in every run | +0.12 / +0.10 |
+  | stems per ha | +0.04 to +0.08 | +0.08 / +0.07 |
+  | CCTH | −0.02 to +0.05, mixed sign | +0.09 / +0.15 |
+  | pine host-density proxy | −0.04 to +0.04 | −0.00 / −0.07 |
+
+**Reading.**
+- **Lidar absorbs the mortality trait gain within conifers too.** On
+  conifer cells, traits add 0.04–0.15 over Env+S and 0.00–0.02 beyond the
+  lidar trees under both products. The conifer rule removes only 12–14% of
+  the cells, so at NEON the absorption is not height standing in for oak
+  against conifer.
+- **The gain is largest in pine stands, and lidar takes it there too.**
+  Pine cells have the largest trait gain (+0.11 to +0.19) and the largest
+  lidar gain (+0.22 to +0.31). Tres beyond lidar is +0.00 to +0.02.
+  - Fir cells have small gains (+0.04 to +0.07).
+  - The only fir residual gain whose CI clears 0 is Stovall's +0.024
+    [0.002, 0.050].
+- **The structural-carbon mortality sign is positive under every agent.**
+  It is never negative.
+  - Beyond lidar it holds in fir-engraver cells (+0.06 to +0.12, every CI
+    above 0) and in MPB cells (+0.14).
+  - It falls to 0 in WPB cells (+0.01 to +0.04): there the association is
+    carried by stand structure.
+- **No density form matters beyond tree height and crown size.**
+  - Stem density, CCTH and the host-density proxies add no skill to the
+    lidar trees.
+  - The fir host-density proxy has the most consistent residual
+    association with mortality (partial ρ +0.03 to +0.09).
+  - CCTH's raw association (+0.09 to +0.15) is taken up by the lidar
+    height and crown variables.
+
+### 51. Does the climate of the recovery years explain the recovery trait gain? (`hls_results/recovery_climate/`)
+
+The 2017 and 2019 water years were wet. Recovery from 2014–16 therefore
+mixes canopy repair with a rainfall response, and post-drought climate
+drives recovery (Schwarz et al. 2020; Kannenberg et al. 2020). If traits
+mark the canopies that respond most to rain, the recovery trait gain
+could reflect the wet years rather than drought legacy. This section
+removes a climate counterfactual from recovery and adds the
+recovery-window wetness to the model. It also measures how many cells had
+not recovered by 2019 and whether that matters for the next drought.
+
+**Design** (`proto_recovery_climate.py`). Pilot sites, cycle 1, 90 m
+cells as in the trait ladders (NEON 44,079; `sierra_nf` 58,676).
+- **Counterfactual** (Ovenden et al. 2021 style).
+  - Data: per cell and baseline year (2008–11), the NDMI anomaly from the
+    cell's 2008–11 mean (NIRv: the log ratio).
+  - Predictors: that water year's BCMv8 PPT (ratio to the cell's 2008–11
+    mean), CWD and Tmax (differences).
+  - Pooled over the cells of each LANDFIRE 2014 forest type.
+  - Two models: linear, and a GBM that also sees the 1981–2010 CWD and PPT
+    normals and elevation.
+  - Each fit predicts a counterfactual level for every year. Two targets
+    come from it:
+    - **adjusted recovery**: recovery minus the counterfactual's own
+      drought-to-post change (NIRv: ratio of ratios);
+    - **post departure**: the 2017–19 mean minus the counterfactual
+      2017–19 mean (NIRv: ratio).
+  - The GBM version is used in the ladders. The linear one gives the same
+    directions.
+- **Ladders.** Tuned GBM, 1 km block CV, 1,000 block-bootstrap draws:
+  - Env+S | +T | +Tres;
+  - on the NEON 2013 lidar cells (6,855–6,866), Env+S+L | +T | +Tres,
+    with Tres residualized on the base.
+  - Directions: within-stratum ρ (aridity tercile × 200 m elevation, 500
+    draws) of residual N and of the structural-carbon score (mean z of
+    residual lignin and cellulose).
+- **Recovery-window wetness (Wr).** The 2017–19 PPT ratio to normal and
+  the CWD anomaly.
+  - Added to Env+S, with Tres re-residualized on Env+S+Wr.
+  - N × wetness: residual N's within-stratum ρ with recovery in terciles
+    of the PPT ratio and of the CWD anomaly.
+  - The mean |SHAP interaction| of N with Wr, in an Env+S+Wr+T GBM.
+- **Censoring.** Recovery time 4 means a cell was impacted (below base −
+  1 SD in a drought year) and is below that level in every year 2017–19.
+  - The trait gain within censored, recovered (1–3) and unimpacted (0)
+    cells.
+  - For the pilots' cycle-2 responses (NEON 24,342, `sierra_nf` 20,089
+    cells): the gain from adding the cycle-1 flag, or recovery time, to
+    Env+S+Leg. Averaged over fold seeds 11–15 with paired CIs, as in the
+    averaged rule.
+- **Check.** The unadjusted Env+S → +T step rerun with the default GBM
+  reproduces `response_traits{,_sierra}`: +0.065 / +0.046 (NEON) and
+  +0.089 / +0.073 (`sierra_nf`) for NDMI / NIRv.
+
+**Limits of the counterfactual.**
+- Within 2008–11 the 1 km block CV R² is 0.61–0.73 (median over forest
+  types), but most of that is the year-to-year swing the cells share.
+- On 2012–13 it does not transfer: R² −0.16 to −0.32 (GBM) and −0.11 to
+  −0.81 (linear), with r ≈ 0 for the GBM and negative for the linear model.
+- Two of the three post years (2017, 2019) are wetter than any baseline
+  year in every cell, so the counterfactual extrapolates. The GBM's
+  predictions saturate there.
+- The predicted drought-to-post change is small: about +0.015 NDMI and
+  +0.02–0.03 log-NIRv, against recoveries of about 0.1.
+- So adjusted recovery stays close to raw recovery (rank ρ 0.96–0.99).
+  Post departure is a different quantity (ρ 0.23–0.85).
+
+**Trait gain with and without the climate adjustment** (ΔR² [95% CI];
+T / Tres over the base):
+
+| Target | NEON, Env+S (44,019–44,079) | `sierra_nf`, Env+S (58,555–58,676) | NEON lidar cells, Env+S+L (6,855–6,866) |
+|---|---|---|---|
+| NDMI recovery | +0.070 [0.061, 0.078] / +0.053 [0.044, 0.062] | +0.091 [0.083, 0.100] / +0.075 [0.068, 0.082] | +0.074 [0.054, 0.095] / +0.043 [0.025, 0.064] |
+| adjusted | +0.079 [0.070, 0.089] / +0.059 [0.050, 0.068] | +0.093 [0.085, 0.101] / +0.079 [0.072, 0.087] | +0.063 [0.043, 0.082] / +0.042 [0.020, 0.063] |
+| post departure | +0.066 [0.057, 0.076] / +0.047 [0.039, 0.056] | +0.061 [0.054, 0.068] / +0.051 [0.044, 0.057] | +0.019 [0.006, 0.032] / **−0.013** [−0.030, 0.002] |
+| NIRv recovery | +0.055 [0.046, 0.065] / +0.039 [0.031, 0.048] | +0.082 [0.073, 0.093] / +0.068 [0.060, 0.078] | +0.088 [0.059, 0.119] / +0.077 [0.051, 0.104] |
+| adjusted | +0.057 [0.047, 0.067] / +0.044 [0.036, 0.054] | +0.074 [0.065, 0.082] / +0.063 [0.056, 0.072] | +0.069 [0.043, 0.094] / +0.041 [0.016, 0.066] |
+| post departure | +0.044 [0.038, 0.050] / +0.029 [0.024, 0.035] | +0.046 [0.041, 0.052] / +0.035 [0.030, 0.041] | +0.037 [0.024, 0.051] / **+0.009** [−0.004, 0.020] |
+
+**Directions** (within-stratum ρ [95% CI]):
+- **Residual N.** NDMI recovery +0.19 (NEON), +0.22 (`sierra_nf`);
+  adjusted +0.18 and +0.22; post departure +0.12 and +0.15.
+- **Structural-carbon score.** NDMI recovery −0.17 [−0.20, −0.14] (NEON),
+  −0.19 [−0.21, −0.17] (`sierra_nf`); adjusted −0.17 and −0.19; post
+  departure −0.14 and −0.15.
+- On the lidar cells, Env+S+L residuals: StructC −0.17 (recovery), −0.16
+  (adjusted), −0.11 [−0.16, −0.05] (post departure). Every CI is below 0.
+
+**Recovery-window wetness.**
+- **Little variation within a site.** The 2017–19 PPT was 1.22–1.24 of
+  normal across NEON and 1.28–1.33 across `sierra_nf` (5–95%).
+- **Wr adds little skill.** Over Env+S, NDMI +0.007 / −0.001 and NIRv
+  +0.028 / +0.004 (NEON / `sierra_nf`).
+- **The Tres gain beyond Env+S+Wr is unchanged.** NDMI +0.048 / +0.079
+  against +0.053 / +0.075 over Env+S. NIRv +0.026 / +0.069 against
+  +0.039 / +0.068.
+- **N × wetness** (residual N's ρ with recovery, wet minus dry tercile):
+  - NEON, PPT terciles: NDMI −0.035 [−0.097, 0.021], NIRv −0.078
+    [−0.133, −0.015]; N's ρ is *weaker* in the wetter third.
+  - `sierra_nf`, PPT terciles: +0.041 [0.000, 0.076] and +0.037 [−0.003,
+    0.075].
+  - CWD-anomaly terciles: −0.036 to +0.049, every CI spanning 0.
+  - With N residualized on Env+S+Wr the pattern is the same.
+- **SHAP.** N's interaction with the 2017–19 PPT ratio ranks 18th–23rd
+  of its partners, except for NIRv at NEON, where it ranks 2nd. Its
+  interaction with the CWD anomaly ranks 25th–36th.
+
+**Censoring.**
+- **Most cells are "not back by 2019".**
+
+  | Site | NDMI: unimpacted / recovered / censored | NIRv: censored |
+  |---|---|---|
+  | NEON | 6.9 / 33.8 / **59.2%** | 49.1% |
+  | `sierra_nf` | 8.4 / 19.4 / **72.2%** | 74.0% |
+
+- **The trait gain holds in every group** (NDMI recovery, T / Tres):
+  - censored: +0.087 / +0.065 (NEON, 26,109 cells), +0.096 / +0.083
+    (`sierra_nf`, 42,381);
+  - recovered: +0.053 / +0.042 (14,914), +0.127 / +0.100 (11,390);
+  - unimpacted: +0.135 / +0.127 (3,056), +0.082 / +0.060 (4,905).
+  - StructC's ρ is negative in every group (−0.06 to −0.22). Residual N's
+    is positive in all but `sierra_nf`'s unimpacted cells (+0.05, CI
+    reaching 0).
+- **For the next drought the flag adds very little** (cycle-2 cells,
+  54% / 64% censored in cycle 1; ΔR² over Env+S+Leg, mean of 5 fold
+  assignments):
+  - NEON: NDMI recovery +0.010 [0.007, 0.013], resilience +0.006, NIRv
+    resistance +0.003, NDMI resistance +0.000. Recovery time instead of
+    the flag gives up to +0.015 (recovery) and +0.008 (resistance).
+  - `sierra_nf`: +0.002 to +0.003 for recovery, resilience and NDMI
+    resistance. Only resistance has a CI above 0 (flag: NDMI; recovery
+    time: NDMI and NIRv).
+
+**Reading.**
+- **The recovery trait gain is not an artefact of the wet recovery years.**
+  - Removing a climate counterfactual leaves T and Tres unchanged or
+    larger at both sites, and on the NEON lidar cells.
+  - Adding the 2017–19 wetness leaves Tres unchanged.
+  - The structural-carbon score keeps its negative sign under every
+    variant.
+  - Caveat: the counterfactual is weak. It does not transfer to 2012–13,
+    and it extrapolates to the wettest post years. So this rules out a
+    simple PPT/CWD/Tmax response, not every climate pathway.
+- **Post departure loses Tres beyond lidar.** Taken as the 2017–19 level
+  against the counterfactual, the departure keeps its trait gain over
+  Env+S. Beyond the NEON 2013 trees, Tres is −0.013 (NDMI) and +0.009
+  (NIRv), both CIs spanning 0; T still adds +0.02 to +0.04. The residual
+  traits carry recovery dynamics (the drought-to-post change) more than
+  the post-drought level, which lidar structure already explains.
+- **N's effect on recovery does not depend consistently on recovery-window
+  wetness.**
+  - Within a site the wetness varies by only a few percent of normal.
+  - The tercile differences have opposite signs at the two sites, and
+    none survives the CWD-anomaly split.
+  - This tests wetness *within* a wet window only. A dry recovery window
+    would need another drought.
+- **Unfinished recovery is the norm, not the exception.** 59–74% of cells
+  were still below their baseline band in every year 2017–19.
+  - Traits add skill in censored and recovered cells alike.
+  - As a legacy term for 2020–22 the flag or recovery time adds at most
+    0.01–0.015 over the six cycle-1 responses. Most of what unfinished
+    recovery says about the next drought is already in Leg.
+
+### 52. Does the trait direction depend on the flight date? (`hls_results/trait_date/`)
+
+Foliar lignin rises through the growing season (Chlus & Townsend 2022), and
+needleleaf N is poorly retrieved (Meerdink et al. 2016). Every trait result
+so far uses early-summer mosaics. If the structural-carbon direction came
+from where a stand was in its seasonal course on the flight date, it would
+change with the date. This section repeats the direction on spring and fall
+mosaics. Chlorophyll stands in for N as the box contrast (Croft et al.
+2016).
+
+**Design** (`proto_trait_date.py`).
+- **Mosaics.** The ORNL DAAC 2403 mosaics of other flights
+  (`fetch_wdts_traits.py --date ... --suffix spring|fall`):
+  - Yosemite box: spring 2013-05-03, 2014-04-07 and 2015-05-05; fall
+    2014-10-06 and 2015-10-20. Neither fall 2013 flight (09-13, 11-17)
+    covers the pilots.
+  - Tahoe box (`stanislaus`, cycle 1): spring 2013-05-02, 2014-04-10 and
+    2015-04-29; fall 2014-09-19 and 2015-10-13.
+- **Per site, year and season.**
+  - The within-stratum Spearman ρ (aridity tercile × 200 m elevation) with
+    2017–19 NDMI recovery of three things: the structural-carbon score (the
+    mean z of residual lignin and cellulose); residual N, LMA and
+    chlorophyll; and the traits residualized on Env+S and on Env+S+ASO
+    (cross-fitted `hgb`, 1 km blocks, as §14). CIs are a 1 km block
+    bootstrap.
+  - Reported on the cells every season of that year covers. Spring loses
+    snow-covered cells, so n varies by year.
+- **Level.** Each season's mean against June, in June SDs, on those cells.
+
+**Structural-carbon score vs NDMI recovery** (within-stratum ρ; common cells;
+Env+S / Env+S+ASO):
+
+| Site | Year | n (Env+S / +ASO) | June | Spring | Fall |
+|---|---|---|---|---|---|
+| NEON | 2013 | 42,927 / 27,880 | −0.177 / −0.134 | −0.160 / −0.089 | — |
+| | 2014 | 26,603 / 12,514 | −0.196 / −0.158 | −0.134 / −0.054 | −0.189 / −0.127 |
+| | 2015 | 27,759 / 19,269 | −0.212 / −0.106 | −0.220 / −0.135 | −0.172 / −0.092 |
+| `sierra_nf` | 2013 | 56,499 / 47,053 | −0.187 / −0.123 | −0.167 / −0.101 | — |
+| | 2014 | 32,732 / 26,560 | −0.216 / −0.112 | −0.099 / −0.030 | −0.143 / −0.048 |
+| | 2015 | 50,820 / 41,764 | −0.208 / −0.126 | −0.192 / −0.116 | −0.150 / −0.098 |
+| `stanislaus` | 2013 | 49,332 | −0.122 | −0.120 | — |
+| | 2014 | 16,652 | −0.084 | +0.001 | −0.063 |
+| | 2015 | 34,777 | −0.143 | −0.128 | −0.043 |
+
+Every CI excludes 0 except `stanislaus` spring 2014 [−0.04, +0.04].
+`trait_date.csv` has the CIs and the all-cell rows.
+
+**Levels against June** (common cells, June SDs): fall lignin +1.5 to +3.8
+and fall cellulose +1.9 to +3.9 in every site and year. Spring is mixed
+(lignin +0.0 to +2.8). N is mostly lower off June. Lignin and cellulose
+rank cells much as June does (ρ 0.3–0.9); fall N less so (0.1–0.7).
+
+**N, LMA and chlorophyll** (within-stratum ρ on Env+S, common cells):
+
+| Site | N (June / spring / fall) | LMA | Chlorophyll |
+|---|---|---|---|
+| NEON | +0.15 to +0.19 / +0.12 to +0.16 / +0.06 to +0.09 | −0.13 to −0.18 / −0.04 to −0.15 / −0.04 | −0.10 to −0.11 / −0.05 to −0.06 / −0.08 to +0.01 |
+| `sierra_nf` | +0.19 to +0.22 / +0.11 to +0.16 / +0.09 to +0.11 | −0.16 to −0.19 / −0.02 to −0.14 / −0.05 to −0.08 | −0.08 to −0.10 / −0.02 to −0.06 / −0.04 to +0.03 |
+| `stanislaus` | 0.00 to +0.02 / −0.04 to +0.01 / −0.05 to 0.00 | +0.03 to +0.06 / +0.08 to +0.11 / +0.09 to +0.16 | −0.01 to +0.05 / −0.01 to +0.07 / +0.02 to +0.07 |
+
+The June 2013 rows match `trait_directions/directions.csv` (§14, §30):
+chlorophyll −0.098 NEON, −0.074 `sierra_nf`, +0.017 `stanislaus` [−0.005,
++0.037].
+
+**Reading.**
+- **The structural-carbon direction does not depend on the flight date.**
+  The score goes with worse NDMI recovery in spring and fall mosaics as in
+  June, in both boxes, all three years, and beyond ASO. It is weaker off
+  June, most at the earliest spring flights (April 2014) and beyond ASO.
+  The mosaics are on different dates and sun angles, so its magnitude, not
+  its sign, is what depends on the date.
+- **The level moves with the season, as expected.** Fall lignin and
+  cellulose sit 1.5–4 June SDs above June (Chlus & Townsend 2022), while
+  ranking stands much as June does (ρ 0.3–0.9). The score is a within-date contrast
+  among stands, not a level.
+- **N's Yosemite-box direction holds at every date but weakens off June,**
+  most in fall (+0.06 to +0.11).
+- **Chlorophyll does not open a Tahoe-box direction where N has none.** In
+  the Yosemite box residual chlorophyll goes weakly with worse recovery in
+  June and spring (−0.02 to −0.11; fall −0.08 to +0.03). In the Tahoe box it is about 0 at every date (−0.01 to
+  +0.07), like N. The box contrast is not an N-retrieval artefact that
+  chlorophyll would avoid.
+
+### 53. How much did TEAK die? Definitions and two independent references (`hls_results/teak_reference/`)
+
+At TEAK the two tree-mortality products disagree (§41). Outside the
+flight-line mask, Stovall's cohort mortality by 2016 is more than double
+HS's by 2017. HS themselves reported a much smaller gap: 33% against 40%
+in the overlap of the two studies (HS p.12). This section asks two
+questions. Do the definitions explain the difference? And which product
+do two references made independently of both side with?
+
+**Design** (`proto_teak_reference.py`).
+- **Definition check.** Tree-weighted died fractions, by site and pooled.
+  - **a. HS's own comparison** (their Table S3 layout): Stovall `dead`
+    (dead in any year 2009–16, all trees) inside the HS study region,
+    against the HS 2017 label of the matched trees. That label includes
+    trees already dead in 2013.
+  - **b.** The same two labels, on matched trees only. Matching is §41's
+    rule (`tree_matches.parquet`).
+  - **c. Matched trees, cohort definitions.**
+    - Stovall: alive through 2012, dead in 2014 or 2016.
+    - HS-17: live in 2013, dead in 2017.
+    - HS-A: the cohort used everywhere else (same status in 2017 and
+      2018).
+  - **d.** Each product's own cohort trees, without matching, over the
+    overlap domain (30 m pixels with trees in both products).
+  - **e.** The 90 m cells of §41: the mean of the cell fractions, and the
+    pooled Σdied / Σn.
+  - c–e are reported with and without the NAIP 2016 flight-line mask.
+- **AVIRIS-C reference** (canopy water at 30 m, `wdts/neon_soap_teak_cwc.nc`;
+  June 2013, 2016 and 2017).
+  - Paz-Kagan et al. (2017) mapped dead or highly stressed crowns as low
+    canopy water with low greenness. AVIRIS-C pixels do not resolve
+    crowns, so this is a pixel-level reference.
+  - A 30 m pixel is dead or grey in year y if it lost canopy water and
+    greenness since 2013:
+    `ewt980_2013 − ewt980_y ≥ a` and `ndvi_2013 − ndvi_y ≥ b`. The
+    absolute alternative is `ewt980_y ≤ c` and `ndvi_y ≤ d`.
+  - **Thresholds.** 55 rules were searched on SOAP alone, where the
+    products agree. The target was the mean of the two cohort fractions
+    (1,099 cells outside the mask with both). The rule is then applied
+    unchanged at TEAK.
+    - **2016:** a canopy-water drop ≥ 0.08 cm, with no greenness term
+      (SOAP ρ 0.70).
+    - **2017:** a drop ≥ 0.04 cm (ρ 0.64).
+    - The rules with a greenness term were within 0.01 of these.
+  - **Threshold-free form:** the cell mean of the canopy-water drop.
+  - **Coverage.** The 2017 lines cover only part of TEAK (817 common
+    cells, against 2,943 in 2016).
+  - **Timing.** 2016 is compared with Stovall (NAIP 2016), and 2017 with
+    HS.
+- **Cheng et al. (2024) NAIP dead crowns.**
+  - Source: the model run on NAIP 2016 and 2018 (1,763 chips per year,
+    `hls_results/cheng_naip_neon/`).
+  - Overlapping chips are deduplicated by keeping each crown only in the
+    chip whose centre is nearest (219,170 and 228,118 crowns).
+  - Cell value: dead crowns per HS 2013 live tree, at 90 m.
+  - NAIP 2016 is compared with Stovall and NAIP 2018 with HS.
+- **Level.** For each reference and product, a linear map from the
+  reference to the product is fitted on SOAP and applied at TEAK. The
+  table also gives the TEAK/SOAP ratio of the reference itself, which
+  needs no map.
+- **Cells.** 90 m cells outside the mask. They are reported on each
+  product's own cells and on the cells with both (SOAP 1,099, TEAK
+  2,943). ρ carries 1 km block-bootstrap 95% CIs.
+
+**Definitions** (died fraction; SOAP / TEAK / both sites pooled):
+
+| Definition | Trees or cells (TEAK) | HS | Stovall |
+|---|---|---|---|
+| a. HS's comparison (Stovall all trees; HS 2017 label, matched) | 535,503 / 903,768 | 0.52 / 0.24 / **0.31** | 0.40 / 0.40 / **0.40** |
+| c. matched cohort trees, HS-17 | 324,864 | 0.51 / 0.23 / 0.32 | 0.42 / 0.34 / 0.37 |
+| c. the same, outside the mask | 179,940 | 0.51 / 0.22 / 0.35 | 0.42 / **0.46** / 0.44 |
+| d. own cohort trees, overlap domain, HS-A | 408,773 / 793,868 | 0.49 / 0.22 / 0.32 | 0.36 / 0.35 / 0.35 |
+| d. the same, outside the mask | 229,303 / 499,514 | 0.50 / 0.21 / 0.34 | 0.36 / **0.44** / 0.41 |
+| e. 90 m cells, mean of cell fractions | 5,511 | 0.41 / 0.23 / 0.27 | 0.31 / 0.36 / 0.35 |
+| e. 90 m cells, outside the mask (§41) | 2,943 | 0.42 / 0.21 / 0.27 | 0.32 / **0.49** / 0.45 |
+
+- Row a reproduces HS's comparison: 31% against 40%, where HS report 33%
+  and 40%.
+- The HS-17 and HS-A cohorts differ by ≤ 0.01. So do the pooled Σdied / Σn
+  and the mean of the cell fractions (TEAK, outside the mask: Stovall 0.50
+  vs 0.49).
+
+**Independent references at TEAK** (90 m common cells outside the mask):
+
+| Reference | TEAK cells | ρ with HS | ρ with Stovall | Reference TEAK / SOAP | TEAK from the SOAP map: HS scale / Stovall scale |
+|---|---|---|---|---|---|
+| AVIRIS dead/grey pixels, 2016 | 2,943 | 0.27 [0.20, 0.34] | 0.21 [0.13, 0.28] | 0.79 | 0.38 / 0.29 |
+| AVIRIS canopy-water drop, 2013–16 | 2,943 | 0.28 [0.20, 0.36] | 0.25 [0.17, 0.33] | 0.87 | 0.38 / 0.29 |
+| AVIRIS dead/grey pixels, 2017 | 817 | **0.19** [0.07, 0.30] | **−0.17** [−0.26, −0.06] | 1.16 | 0.45 / – |
+| Cheng NAIP 2016 | 2,808 | 0.35 [0.29, 0.40] | 0.37 [0.31, 0.44] | 0.45 | – / 0.29 |
+| Cheng NAIP 2018 | 2,808 | **0.48** [0.43, 0.53] | **0.26** [0.20, 0.32] | 0.81 | 0.40 / – |
+| *the products themselves* | | | | HS 0.51, Stovall 1.55 | HS 0.21, Stovall 0.49 (observed) |
+
+- **At SOAP** every reference agrees well with both products:
+  - AVIRIS 2016, ρ 0.73 with HS and 0.61 with Stovall;
+  - Cheng 2016, 0.81 and 0.70.
+- **On each product's own cells** the TEAK ρ values are within 0.06 of
+  these.
+- **Cheng's raw dead crowns per tree** are 0.37 (2016) and 0.33 (2018) at
+  SOAP, against 0.17 and 0.27 at TEAK.
+
+**Reading.**
+- **The definitions do not explain the TEAK gap.**
+  - HS's 33% vs 40% is pooled over both sites. The pooled gap is small
+    because the sites differ in opposite directions: in HS's own layout,
+    HS is higher at SOAP (0.52 vs 0.40) and much lower at TEAK (0.24 vs
+    0.40).
+  - With matching cohorts, HS at TEAK stays at 0.21–0.23 under every
+    definition, domain and weighting.
+  - **The flight-line mask moves Stovall.** Inside the obliquely imaged
+    area, Stovall at TEAK reads low. Outside it, Stovall reads
+    0.44–0.49. Masking therefore raises Stovall's TEAK figure from about
+    0.35 to 0.44–0.49 and makes the gap 2.1–2.3×.
+  - Cell weighting and the undisturbed-forest filter add about 0.05.
+- **Every independent reference ranks TEAK at or below SOAP.** The
+  reference TEAK/SOAP ratios run from 0.45 to 0.87, and to 1.16 for the
+  partial 2017 AVIRIS coverage. HS's ratio is 0.51; Stovall's is 1.55,
+  above every reference. In ranking TEAK's cells, the references side
+  with HS:
+  - Cheng on NAIP 2018 ranks them like HS (ρ 0.48 vs 0.26, CIs
+    disjoint);
+  - AVIRIS 2017 is positive with HS and negative with Stovall.
+  - Cheng on NAIP 2016 cannot separate the two (0.35 vs 0.37), although
+    it reads the same 2016 images as Stovall. Its TEAK level from those
+    images is less than half of SOAP's.
+- **In level, the references place TEAK between the two products.** A
+  SOAP-fitted map predicts 0.29 on Stovall's scale (observed 0.49) and
+  0.38–0.45 on HS's (observed 0.21).
+- **A TEAK cohort mortality for 2014–17 of about 0.25–0.40 is
+  defensible.**
+  - HS's 0.21–0.23 is a plausible lower bound (HS discuss an
+    underestimate at TEAK).
+  - Stovall outside the mask (0.44–0.50) lies above every reference.
+- **Caveats.**
+  - AVIRIS-C does not resolve crowns.
+  - Each SOAP-fitted map assumes the same signal-to-death relation in
+    TEAK's taller, denser, higher-elevation fir stands.
+  - Cheng's model is a successor of the statewide model, not the model
+    itself.
+  - All TEAK correlations are weak (ρ ≤ 0.48). Which TEAK cells died
+    remains poorly determined by any product.
+
 ## Summary
 
 1. **Coverage.**
@@ -4067,6 +4897,66 @@ At SOAP (783 cells) RH98 loss gives −0.22 and −0.31, at TEAK −0.15 and
     second-drought rule, T18 still adds +0.018 to +0.027 beyond legacy,
     every CI above 0. AEF height loss 2019 → 2022 tracks the 2020–22 tree
     deaths (ρ −0.16).
+39. **The held-out AOA is fixed** (§47). In the feature space without
+    climate, 62.8% of the `stanislaus` test cells (31,056 of 49,442) and
+    60.1% of the `yosemite_rest` ones (141,015 of 234,713; 79% of those with
+    every feature) lie inside the pilots' AOA. Membership is fixed in
+    `config/heldout_aoa.yml`. With the 2020–22 forcing, none of
+    `stanislaus` is inside but 24% of `yosemite_rest` is. Adding a single CWD
+    anomaly changes nothing.
+40. **The 2020–22 drought was hotter, not drier, than 2012–16** (§48). Per
+    year both had 55–67% of normal precipitation and a similar or larger CWD
+    anomaly, but May–Sep Tmax ran +2.3–2.5 °C above normal against
+    +0.7–1.1 °C. At the same CWD anomaly a 2020–22 year was 1.4–1.5 °C hotter
+    and 0.19–0.24 kPa more evaporative at all four sites. The deficit's
+    spatial pattern is similar between droughts (per-cell ρ 0.57–0.86) and
+    the heat's is not. The extra deficit fell at low and middle elevations,
+    not upslope.
+41. **The resilience reversal between droughts is partly built in** (§49).
+    It is stronger than mean reversion alone (no-drought null ρ −0.03 to
+    +0.48 with 4-year windows). But it flips to +0.35 to +0.73 against a
+    2008–11 baseline. Against cycle-2 recovery, which shares no window with
+    cycle 1, it shrinks to −0.08 to −0.56, and to 0.00 to −0.21 on
+    harmonized composites. Lidar-measured canopy loss explains none of the
+    legacy effect, and overshoot little. Cycle-1 resistance persists
+    (partial ρ +0.13 to +0.17).
+42. **At NEON the mortality trait gain is not a composition proxy** (§50).
+    Within conifer cells (88% of them), lidar still absorbs it (Tres beyond
+    the 2013 trees −0.02 to +0.02). The gain is largest in pine stands,
+    and lidar absorbs it there too. Residual lignin and cellulose go with
+    more mortality under every ADS agent. The association survives lidar in
+    fir-engraver and mountain-pine-beetle cells and vanishes in
+    western-pine-beetle cells. No density form (stems, a host-density
+    proxy, canopy cover taller than the median tree) adds to lidar height
+    and crown size.
+43. **The recovery trait gain survives the climate of the recovery years**
+    (§51). Removing a climate counterfactual from recovery leaves T and
+    Tres unchanged or larger. NDMI Tres: +0.059 vs +0.053 (NEON), +0.079
+    vs +0.075 (`sierra_nf`); beyond the NEON 2013 trees +0.042 vs +0.043.
+    Adding the 2017–19 wetness leaves Tres unchanged, and structural
+    carbon keeps its negative sign. The counterfactual is weak: it does not
+    transfer to 2012–13, and it extrapolates to the wet years. The 2017–19
+    level against the counterfactual loses Tres beyond lidar. N's effect
+    does not depend consistently on the recovery-window wetness, which
+    varies little within a site. 59–74% of cells were not back by 2019.
+    Traits add skill in censored cells too, but the flag adds at most
+    0.01–0.015 to Env+S+Leg for 2020–22.
+44. **The structural-carbon direction holds on spring and fall flights**
+    (§52). On the 2013–15 spring and fall mosaics it goes with worse NDMI
+    recovery in every site and year, as in June. Beyond ASO it gives −0.03
+    to −0.14 off June against −0.11 to −0.16 in June. Fall lignin and
+    cellulose sit 1.5–4 June SDs higher, but each season ranks stands much
+    as June does. Chlorophyll shows no Tahoe-box direction (−0.01 to +0.07)
+    where N shows none.
+45. **TEAK mortality is about 0.25–0.40, and the independent references
+    rank TEAK as the lidar trees do** (§53). The disagreement between the two
+    mortality products is not a matter of definition. At TEAK, HS reads
+    0.21–0.23 under every cohort definition, and Stovall reads 0.44–0.49
+    outside the NAIP 2016 flight-line mask. HS's published 33% vs 40% pools
+    two sites that differ in opposite directions. AVIRIS-C canopy-water loss
+    and Cheng et al. NAIP dead crowns both put TEAK below SOAP, as HS does.
+    Their SOAP-calibrated levels put TEAK at about 0.29–0.45. All TEAK
+    correlations are weak (ρ ≤ 0.48).
 
 ## Code
 
@@ -4113,7 +5003,14 @@ with `--fold-seed` and `--tag`), `proto_spaceborne_ts.py` (`refl`, `emulate`, `c
 `proto_forward_pilot.py`; `proto_response_transfer.cycle_forcing` (the
 predictors of a cycle without its responses); `cohort` in
 `proto_trait_dynamics.lidar_cohort`. `response_common.ladder` fits its
-feature sets through `pmap`. Run from `src/` in
+feature sets through `pmap`. `proto_aoa.py` (`--freeze`, `--no-between`; the held-out AOA in
+`config/heldout_aoa.yml`, joined by `proto_response_transfer.aoa_flags`);
+`proto_drought_kind.py`; `fetch_era5_land_vpd_ee.py`;
+`proto_legacy_baseline.py` (`--parts`); `proto_mortality_composition.py`
+(`--part`, `--target`, `--fold-seeds`, `--seed-subsets`, `--tag`);
+`proto_recovery_climate.py`; `proto_trait_date.py`;
+`proto_teak_reference.py`; `--update` and `--bcm-vars` in
+`aoi_env_layers.py`; `--out-vars` in `fetch_landsat_c2_ee.py`. Run from `src/` in
 the `ecopro` env. Earth Engine uses the Cloud project `ecopro-509818`.
 `shap` is installed with pip. Run concurrent model jobs with
 `OMP_NUM_THREADS` set so that their threads do not exceed the cores (e.g. 3
