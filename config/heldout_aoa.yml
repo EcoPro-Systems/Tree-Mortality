@@ -1,0 +1,252 @@
+areas:
+  stanislaus:
+    test_cells: 49442
+    complete: 49012
+    inside: 31056
+    pct_inside: 62.81
+    computed: '2026-10-17'
+  yosemite_rest:
+    test_cells: 234713
+    complete: 178177
+    inside: 141015
+    pct_inside: 60.08
+    computed: '2026-10-17'
+description: "Area of applicability (Meyer & Pebesma 2021) of the held-out test cells,\
+  \ in the feature space without climate, computed from predictors only before any\
+  \ 2020-22 response of these areas (docs/drought_response.md \xA747; proto_aoa.py\
+  \ --freeze). Test cells missing a feature are outside."
+feature_set: Terrain+S+Leg+T18+L1
+training: pilot conifer cells (neon_soap_teak, sierra_nf), pooled; 90 m; the cycle-2
+  table of proto_forward_pilot.build
+n_train: 35567
+weights_from: permutation importance, hgb_tuned, 2020-22 ndmi_recovery
+threshold: 0.2274596983997797
+features:
+- elevation
+- slope
+- northness
+- eastness
+- tpi
+- vrm
+- rie
+- sapa
+- sdmv
+- adjsd
+- glad_h2010
+- tcc2010
+- lf14_evh
+- lf14_evc
+- leg_ndmi_resistance
+- leg_ndmi_recovery
+- leg_ndmi_resilience
+- leg_nirv_resistance
+- leg_nirv_recovery
+- leg_nirv_resilience
+- T_LMA_18
+- T_Nitrogen_18
+- T_Chlorophylls_18
+- T_Cellulose_18
+- T_Lignin_18
+- T_Fiber_18
+- T_Sugar_18
+- T_Starch_18
+- T_NSC_18
+- T_Calcium_18
+- T_Potassium_18
+- T_Phosphorus_18
+- T_Sulfur_18
+- T_Phenolics_18
+- T_qcfc_18
+- l8:blue
+- l8:green
+- l8:red
+- l8:nir
+- l8:swir1
+- l8:swir2
+- l8:ndvi
+- l8:ndmi
+- l8:nbr
+- l8:nirv
+weights:
+  elevation: 0.226555
+  slope: 0.025804
+  northness: 0.009458
+  eastness: 0.045882
+  tpi: 0.000551
+  vrm: 0.0
+  rie: 0.001217
+  sapa: 0.001794
+  sdmv: 0.004826
+  adjsd: 0.001909
+  glad_h2010: 0.008286
+  tcc2010: 0.026613
+  lf14_evh: 0.001356
+  lf14_evc: 0.012289
+  leg_ndmi_resistance: 0.099996
+  leg_ndmi_recovery: 0.05819
+  leg_ndmi_resilience: 0.010285
+  leg_nirv_resistance: 0.024278
+  leg_nirv_recovery: 0.003233
+  leg_nirv_resilience: 0.007675
+  T_LMA_18: 0.053391
+  T_Nitrogen_18: 0.03321
+  T_Chlorophylls_18: 0.006451
+  T_Cellulose_18: 0.010554
+  T_Lignin_18: 0.003501
+  T_Fiber_18: 0.008739
+  T_Sugar_18: 0.018654
+  T_Starch_18: 0.009218
+  T_NSC_18: 0.004713
+  T_Calcium_18: 0.002146
+  T_Potassium_18: 0.006267
+  T_Phosphorus_18: 0.005406
+  T_Sulfur_18: 0.005678
+  T_Phenolics_18: 0.017074
+  T_qcfc_18: 0.012862
+  l8:blue: 0.018064
+  l8:green: 0.003973
+  l8:red: 0.023138
+  l8:nir: 0.047299
+  l8:swir1: 0.002043
+  l8:swir2: 0.006362
+  l8:ndvi: 0.010713
+  l8:ndmi: 0.001396
+  l8:nbr: 0.001687
+  l8:nirv: 0.04387
+standardization:
+  elevation:
+  - 2067.811976
+  - 423.177284
+  slope:
+  - 12.005265
+  - 5.903795
+  northness:
+  - -0.194526
+  - 0.607727
+  eastness:
+  - -0.234694
+  - 0.705566
+  tpi:
+  - 0.067989
+  - 4.715222
+  vrm:
+  - 0.011143
+  - 0.007747
+  rie:
+  - 5.139352
+  - 1.838649
+  sapa:
+  - 1.02032
+  - 0.012942
+  sdmv:
+  - 0.000894
+  - 0.092315
+  adjsd:
+  - 5.368634
+  - 2.076784
+  glad_h2010:
+  - 18.978473
+  - 4.307176
+  tcc2010:
+  - 53.589264
+  - 12.624514
+  lf14_evh:
+  - 110.684037
+  - 1.180114
+  lf14_evc:
+  - 104.532932
+  - 1.367836
+  leg_ndmi_resistance:
+  - -0.043361
+  - 0.035457
+  leg_ndmi_recovery:
+  - -0.019396
+  - 0.042062
+  leg_ndmi_resilience:
+  - -0.062758
+  - 0.060434
+  leg_nirv_resistance:
+  - 0.887991
+  - 0.067777
+  leg_nirv_recovery:
+  - 1.001829
+  - 0.072674
+  leg_nirv_resilience:
+  - 0.888532
+  - 0.08157
+  T_LMA_18:
+  - 0.263
+  - 0.890219
+  T_Nitrogen_18:
+  - -0.235629
+  - 0.907893
+  T_Chlorophylls_18:
+  - -0.209861
+  - 0.854021
+  T_Cellulose_18:
+  - -0.06663
+  - 1.042051
+  T_Lignin_18:
+  - 0.181989
+  - 0.964572
+  T_Fiber_18:
+  - 0.066045
+  - 1.0333
+  T_Sugar_18:
+  - -0.13132
+  - 0.973672
+  T_Starch_18:
+  - 0.261645
+  - 0.887755
+  T_NSC_18:
+  - -0.061913
+  - 1.009025
+  T_Calcium_18:
+  - 0.031247
+  - 1.023398
+  T_Potassium_18:
+  - -0.213028
+  - 0.913965
+  T_Phosphorus_18:
+  - -0.215487
+  - 0.932194
+  T_Sulfur_18:
+  - -0.267806
+  - 0.871985
+  T_Phenolics_18:
+  - -0.131597
+  - 0.982915
+  T_qcfc_18:
+  - -0.025901
+  - 0.95853
+  l8:blue:
+  - 0.034039
+  - 0.008541
+  l8:green:
+  - 0.05304
+  - 0.009447
+  l8:red:
+  - 0.052519
+  - 0.01464
+  l8:nir:
+  - 0.216484
+  - 0.030606
+  l8:swir1:
+  - 0.155858
+  - 0.032686
+  l8:swir2:
+  - 0.097328
+  - 0.028301
+  l8:ndvi:
+  - 0.610425
+  - 0.09276
+  l8:ndmi:
+  - 0.169572
+  - 0.104645
+  l8:nbr:
+  - 0.388166
+  - 0.130077
+  l8:nirv:
+  - 0.133659
+  - 0.03464
+cells_file: heldout_aoa_cells.csv.gz

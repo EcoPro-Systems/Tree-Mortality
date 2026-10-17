@@ -67,6 +67,18 @@ def cycle_forcing(aoi, c):
     return layers
 
 
+def aoa_flags(aoi):
+    """The frozen area-of-applicability membership of a held-out AOI's
+    test cells (config/heldout_aoa_cells.csv.gz, proto_aoa.py --freeze)"""
+    path = (Path(__file__).resolve().parents[1] /
+            'config/heldout_aoa_cells.csv.gz')
+    f = pd.read_csv(path)
+    f = f[f.aoi == aoi]
+    if f.empty:
+        raise RuntimeError(f'{aoi}: no frozen AOA flags in {path}')
+    return f[['cell_row', 'cell_col', 'inside_aoa']]
+
+
 def build_cycle(aoi, k, c, valid, allow_held_out=False):
     if c == 2:
         rc.check_cycle2(aoi, allow_held_out)
@@ -98,6 +110,7 @@ def build_cycle(aoi, k, c, valid, allow_held_out=False):
         # a held-out site is tested on its fixed test cells only (§39)
         from proto_heldout_strata import test_cells
         d = d.merge(test_cells(aoi, k), on=['cell_row', 'cell_col'])
+        d = d.merge(aoa_flags(aoi), on=['cell_row', 'cell_col'], how='left')
     return d.assign(cycle=c)
 
 

@@ -26,6 +26,9 @@ Output is <outputdir>/<aoi>_env.nc with static (y, x) layers and
 and the burned and harvest layers only (no climate or structure), for large
 grids that so far need only the forest and disturbance masks (the held-out
 sites in config/heldout_aois.yml, with their own --disturbance-dir).
+--update adds the structure and climate layers to an existing masks-only
+file; with --bcm-vars and --years it can keep the climate small enough for
+those grids (e.g. cwd, ppt, tmx and SPEI4 for 2012-22 only).
 
     python aoi_env_layers.py ../config/hls_aois.yml $E/env -a neon_soap_teak
 """
@@ -66,7 +69,8 @@ def cell_centers(transform, shape):
     return xs, ys
 
 
-def bcm_layers(transform, shape, epsg, years):
+def bcm_layers(transform, shape, epsg, years, bcm_vars=BCM_VARS,
+               spei_vars=SPEI_VARS):
     """Nearest BCM 270 m cell for every AOI cell"""
     xs, ys = cell_centers(transform, shape)
     X, Y = np.meshgrid(xs, ys)
@@ -82,13 +86,13 @@ def bcm_layers(transform, shape, epsg, years):
     ci, ri = (ci - c0).reshape(shape), (ri - r0).reshape(shape)
     win = dict(easting=slice(c0, c1), northing=slice(r0, r1))
     out = {}
-    for v in BCM_VARS:
+    for v in bcm_vars:
         a = ann[v].isel(**win)
         out[f'{v}_ann'] = a.sel(year=years).values[:, ri, ci]
         if v in ('cwd', 'ppt', 'tmx'):
             clim = a.sel(year=slice(*CLIM_YEARS)).mean('year').values
             out[f'{v}_clim'] = clim[ri, ci]
-    for v in SPEI_VARS:
+    for v in spei_vars:
         a = idx[v].isel(**win)
         yy = [y for y in years if y in a.year.values]
         arr = np.full((len(years),) + shape, np.nan, np.float32)
@@ -254,8 +258,19 @@ def disturbance_layers(transform, shape, epsg, years, ddir=DISTURBANCE):
 @click.option('--disturbance-dir', type=click.Path(path_type=Path),
               default=DISTURBANCE, show_default=True,
               help='GeoPackages of fetch_disturbance_aois.py')
+@click.option('--update', is_flag=True,
+              help='Add structure and climate to an existing masks-only '
+                   '<aoi>_env.nc')
+@click.option('--bcm-vars', default=','.join(BCM_VARS + SPEI_VARS),
+              show_default=True, help='Annual BCMv8 and SPEI variables')
 def main(configfile, outputdir, names, years, burn_years, project,
-         masks_only, disturbance_dir):
+         masks_only, disturbance_dir, update, bcm_vars):
+    bcm_vars = bcm_vars.split(',')
+    if update:
+        for name in names:
+            update_env(config_aoi(configfile, name), name, outputdir, project,
+                       list(range(years[0], years[1] + 1)), bcm_vars)
+        return
     if not masks_only:
         ee.Initialize(project=project,
                       opt_url='https://earthengine-highvolume.googleapis.com')
@@ -283,7 +298,10 @@ def main(configfile, outputdir, names, years, burn_years, project,
             if name == 'neon_soap_teak':
                 static.update(lidar_structure(transform, shape))
                 click.echo(f'[{name}] lidar done ({time.time() - t0:.0f}s)')
-            clim = bcm_layers(transform, shape, epsg, yrs)
+            clim = bcm_layers(
+                transform, shape, epsg, yrs,
+                [v for v in BCM_VARS if v in bcm_vars],
+                [v for v in SPEI_VARS if v in bcm_vars])
             static['bcm_cell'] = clim.pop('bcm_cell')
             for k in [k for k in clim if k.endswith('_clim')]:
                 static[k] = clim.pop(k)
@@ -310,6 +328,45 @@ def main(configfile, outputdir, names, years, burn_years, project,
         out = outputdir / f'{name}_env.nc'
         ds.to_netcdf(out, encoding={k: {'zlib': True} for k in ds.data_vars})
         click.echo(f'wrote {out} ({time.time() - t0:.0f}s)')
+
+
+def config_aoi(configfile, name):
+    config = load_config(configfile)
+    aoi = config['aois'][name]
+    transform, shape = aoi_grid(aoi, config['size_m'], config['resolution'])
+    return transform, shape, aoi['epsg']
+
+
+def update_env(info, name, outputdir, project, yrs, bcm_vars):
+    """Structure and climate layers added to an existing <aoi>_env.nc"""
+    transform, shape, epsg = info
+    ee.Initialize(project=project,
+                  opt_url='https://earthengine-highvolume.googleapis.com')
+    t0 = time.time()
+    path = outputdir / f'{name}_env.nc'
+    static = ee_structure(transform, shape, epsg)
+    click.echo(f'[{name}] structure done ({time.time() - t0:.0f}s)')
+    clim = bcm_layers(transform, shape, epsg, yrs,
+                      [v for v in BCM_VARS if v in bcm_vars],
+                      [v for v in SPEI_VARS if v in bcm_vars])
+    static['bcm_cell'] = clim.pop('bcm_cell')
+    for k in [k for k in clim if k.endswith('_clim')]:
+        static[k] = clim.pop(k)
+    click.echo(f'[{name}] climate done ({time.time() - t0:.0f}s)')
+    old = xr.open_dataset(path)  # lazy: copied while the new file is written
+    new = xr.Dataset(
+        {**{k: (('y', 'x'), v) for k, v in static.items()},
+         **{k.replace('_ann', ''): (('year', 'y', 'x'), v.astype(np.float32))
+            for k, v in clim.items()}},
+        coords={'year': yrs, 'y': old.y.values, 'x': old.x.values})
+    ds = old.drop_vars([v for v in new.data_vars if v in old]).merge(new)
+    ds.attrs.update(climate='BCMv8 water years, nearest 270 m cell',
+                    clim_years=list(CLIM_YEARS))
+    tmp = path.with_suffix('.tmp.nc')
+    ds.to_netcdf(tmp, encoding={k: {'zlib': True} for k in ds.data_vars})
+    old.close()
+    tmp.replace(path)
+    click.echo(f'updated {path} ({time.time() - t0:.0f}s)')
 
 
 if __name__ == '__main__':

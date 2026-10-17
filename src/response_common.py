@@ -22,6 +22,7 @@ from proto_hls_vs_hs import block_mean
 
 E = Path('/Volumes/Earth04/ecopro')
 CONFIG = Path(__file__).resolve().parent.parent / 'config/hls_aois.yml'
+HELDOUT_CONFIG = CONFIG.with_name('heldout_aois.yml')
 RES = 30
 N_SPLITS = 5
 MIN_VALID = 0.7  # fraction of 30 m pixels valid for a coarser cell
@@ -55,6 +56,8 @@ def check_cycle2(aoi, allow=False):
 
 def aoi_info(name, configfile=CONFIG):
     cfg = load_config(configfile)
+    if name not in cfg['aois'] and configfile == CONFIG:
+        cfg = load_config(HELDOUT_CONFIG)
     aoi = cfg['aois'][name]
     transform, shape = aoi_grid(aoi, cfg['size_m'], cfg['resolution'])
     return transform, shape, aoi['epsg']

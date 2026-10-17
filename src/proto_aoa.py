@@ -27,15 +27,25 @@ with and without Leg; and the between-drought shift at the pilots: their
 cycle-2 Env+S+T18 cells against cycle-1 Env+S+T13 training (weights from
 the cycle-1 NDMI recovery model). Two variants drop the 2020-22 drought
 anomalies (Env-anom), and the anomalies and climate normals (Terrain), which
-vary mostly between AOIs rather than within them. aoa_drivers.csv lists, for the cells
+vary mostly between AOIs rather than within them. Two more keep one deficit
+variable, the 2020-22 cumulative or mean CWD anomaly, with the no-climate
+set. aoa_drivers.csv lists, for the cells
 outside the AOA, the mean weighted standardized difference of each feature
 to the nearest training cell.
+
+Per-cell DI and membership in the no-climate AOA (NDMI recovery weights)
+go to aoa_cells_<aoi>.csv.gz; --freeze writes them, with the training set,
+weights and threshold, to config/heldout_aoa.yml and
+config/heldout_aoa_cells.csv.gz, which build_cycle joins to a held-out
+AOI's cycle-2 table.
 
 Every file opened through xarray, pandas or rasterio is recorded
 (aoa_inputs.txt), and opening a held-out AOI's 2017-25 Landsat composite
 (c2oli) or a cycle-2 table raises.
 
     python proto_aoa.py $E/hls_results/aoa -a stanislaus
+    python proto_aoa.py $E/hls_results/aoa_frozen -a stanislaus \
+        -a yosemite_rest --freeze
 """
 import contextlib
 import click
@@ -52,7 +62,14 @@ from proto_response_metrics import S_WALL
 
 PILOTS = ('neon_soap_teak', 'sierra_nf')
 PILOT_SCENE = '20180619'
-SCENES = {'stanislaus': '20180626'}  # the clear L8 scene nearest Jun 19
+# the clear L8 scenes nearest Jun 19; a cell takes the first scene that
+# covers it (yosemite_rest spans WRS-2 paths 42 and 43)
+SCENES = {'stanislaus': ('20180626',),
+          'yosemite_rest': ('20180619', '20180626')}
+FROZEN_SET = 'Terrain+S+Leg+T18+L1'
+FROZEN_TARGET = 'ndmi_recovery'
+FROZEN_YML = Path(__file__).resolve().parents[1] / 'config/heldout_aoa.yml'
+FROZEN_CELLS = FROZEN_YML.with_name('heldout_aoa_cells.csv.gz')
 STRATA = Path(__file__).resolve().parents[1] / 'config/heldout_strata.yml'
 TARGETS = ('ndmi_recovery', 'nirv_recovery')
 N_PAIR = 5000  # training cells sampled for the mean pairwise distance
@@ -64,6 +81,8 @@ def guard(log):
     """Record every file opened and refuse a held-out AOI's cycle-2
     response inputs"""
     orig = {(xr, 'open_dataset'): xr.open_dataset,
+            (xr, 'open_zarr'): xr.open_zarr,
+            (xr, 'open_mfdataset'): xr.open_mfdataset,
             (pd, 'read_csv'): pd.read_csv,
             (rasterio, 'open'): rasterio.open}
 
@@ -125,11 +144,19 @@ def heldout_cells(aoi, k):
     d = d.merge(c1[key + LEG].rename(columns={t: f'leg_{t}' for t in LEG}),
                 on=key, how='left')
     d = d.merge(trait_block(aoi, valid, k, 2018, False), on=key, how='left')
-    scene = SCENES[aoi]
-    lb = landsat_block(aoi, valid, k, 'l8raw', scene)
-    lb = lb.rename(columns={c: c.replace('l8raw:', 'l8:') for c in lb})
-    return d.merge(lb[key + [c for c in lb if c.startswith('l8:')]], on=key,
-                   how='left')
+    lb = None
+    for scene in SCENES[aoi]:
+        b = landsat_block(aoi, valid, k, 'l8raw', scene)
+        b = b.rename(columns={c: c.replace('l8raw:', 'l8:') for c in b})
+        b = b[key + [c for c in b if c.startswith('l8:')]].dropna()
+        b['l1_scene'] = scene
+        lb = b if lb is None else pd.concat(
+            [lb, b.merge(lb[key], on=key, how='left', indicator=True)
+             .query('_merge == "left_only"').drop(columns='_merge')])
+    d = d.merge(lb, on=key, how='left')
+    click.echo(f'[{aoi}] L1 scene per test cell: ' + ', '.join(
+        f'{s} {n}' for s, n in d.l1_scene.value_counts().items()))
+    return d
 
 
 def weights(train, cols, target, learner='hgb_tuned'):
@@ -202,6 +229,11 @@ def run(train, test, cols, target, label, cuts=None, **tags):
     w = weights(tr, cols, target)
     di, di_tr, thr, diff = aoa(tr, te, cols, w)
     inside = di <= thr
+    cells = te[['cell_row', 'cell_col']].assign(di=di, inside_aoa=inside)
+    meta = dict(features=list(cols), weights=dict(zip(cols, map(float, w))),
+                threshold=float(thr), n_train=len(tr),
+                mean=tr[cols].mean().to_dict(),
+                sd=tr[cols].std().replace(0, 1).to_dict())
     rows = summary_rows(te, inside, label, cuts, weights=target,
                         n_test_all=len(test), threshold=thr,
                         train_di_median=float(np.median(di_tr)),
@@ -213,7 +245,51 @@ def run(train, test, cols, target, label, cuts=None, **tags):
     click.echo(f'  {label:28s} {target:14s} {tags} test {len(te)}/'
                f'{len(test)} complete, inside {100 * inside.mean():.1f}% '
                f'(threshold {thr:.3f})')
-    return rows, drivers
+    return rows, drivers, cells, meta
+
+
+def freeze(aoi, test, cells, meta, label):
+    """Write the AOA membership of a held-out AOI's test cells to
+    config/heldout_aoa.yml and config/heldout_aoa_cells.csv.gz (merged with
+    the other AOIs already there)"""
+    import yaml
+    from datetime import date
+    cfg = {}
+    if FROZEN_YML.exists():
+        cfg = yaml.safe_load(FROZEN_YML.read_text()) or {}
+    key = ['cell_row', 'cell_col']
+    flags = test[key].merge(cells, on=key, how='left')
+    flags['inside_aoa'] = flags.inside_aoa.fillna(False).astype(bool)
+    cfg.setdefault('areas', {})[aoi] = dict(
+        test_cells=len(test), complete=int(flags.di.notna().sum()),
+        inside=int(flags.inside_aoa.sum()),
+        pct_inside=round(100 * float(flags.inside_aoa.mean()), 2),
+        computed=str(date.today()))
+    cfg.update(
+        description=(
+            'Area of applicability (Meyer & Pebesma 2021) of the held-out '
+            'test cells, in the feature space without climate, computed '
+            'from predictors only before any 2020-22 response of these '
+            'areas (docs/drought_response.md §47; proto_aoa.py --freeze). '
+            'Test cells missing a feature are outside.'),
+        feature_set=label, training=(
+            'pilot conifer cells (neon_soap_teak, sierra_nf), pooled; '
+            '90 m; the cycle-2 table of proto_forward_pilot.build'),
+        n_train=meta['n_train'], weights_from=f'permutation importance, '
+        f'hgb_tuned, 2020-22 {FROZEN_TARGET}', threshold=meta['threshold'],
+        features=meta['features'],
+        weights={c: round(v, 6) for c, v in meta['weights'].items()},
+        standardization={c: [round(float(meta['mean'][c]), 6),
+                             round(float(meta['sd'][c]), 6)]
+                         for c in meta['features']},
+        cells_file=FROZEN_CELLS.name)
+    FROZEN_YML.write_text(yaml.safe_dump(cfg, sort_keys=False))
+    out = flags.assign(aoi=aoi)[['aoi'] + key + ['di', 'inside_aoa']]
+    if FROZEN_CELLS.exists():
+        old = pd.read_csv(FROZEN_CELLS)
+        out = pd.concat([old[old.aoi != aoi], out], ignore_index=True)
+    out.to_csv(FROZEN_CELLS, index=False, float_format='%.4f')
+    click.echo(f'[{aoi}] froze AOA flags: {cfg["areas"][aoi]}')
 
 
 @click.command()
@@ -221,7 +297,12 @@ def run(train, test, cols, target, label, cuts=None, **tags):
 @click.option('-a', '--aoi', 'aois', multiple=True, default=['stanislaus'],
               show_default=True)
 @click.option('--scale', 'k', default=3, show_default=True)
-def main(outputdir, aois, k):
+@click.option('--freeze', 'do_freeze', is_flag=True,
+              help=f'Write the {FROZEN_SET} AOA membership ({FROZEN_TARGET} '
+                   'weights) of each AOI to config/heldout_aoa.yml')
+@click.option('--no-between', is_flag=True,
+              help='Skip the between-drought comparison at the pilots')
+def main(outputdir, aois, k, do_freeze, no_between):
     from proto_forward_pilot import TARGETS as LEG
     from proto_heldout_strata import load_cutpoints
     from proto_response_transfer import ENV
@@ -248,16 +329,30 @@ def main(outputdir, aois, k):
         sets = {'Env+S+Leg+T18+L1': es + leg + t18 + l1,
                 'Env+S+T18+L1': es + t18 + l1,
                 'Env-anom+S+Leg+T18+L1': no_anom + leg + t18 + l1,
-                'Terrain+S+Leg+T18+L1': local + leg + t18 + l1}
+                'Terrain+S+Leg+T18+L1': local + leg + t18 + l1,
+                # one deficit variable only (Goulden & Bales 2019)
+                'Terrain+S+cwd_cum+Leg+T18+L1':
+                    local + ['cwd_anom_cum'] + leg + t18 + l1,
+                'Terrain+S+cwd_dr+Leg+T18+L1':
+                    local + ['cwd_anom_dr'] + leg + t18 + l1}
         for aoi in aois:
             test = heldout_cells(aoi, k)
             cuts = load_cutpoints(STRATA, aoi)
             click.echo(f'[{aoi}] {len(test)} test cells')
             for name, cols in sets.items():
                 for t in TARGETS:
-                    r, dr = run(c2, test, cols, t, aoi, cuts, features=name)
+                    r, dr, cells, meta = run(c2, test, cols, t, aoi, cuts,
+                                             features=name)
                     rows += r
                     drivers += dr
+                    if name == FROZEN_SET and t == FROZEN_TARGET:
+                        cells.assign(aoi=aoi).to_csv(
+                            outputdir / f'aoa_cells_{aoi}.csv.gz',
+                            index=False)
+                        if do_freeze:
+                            freeze(aoi, test, cells, meta, name)
+            pd.DataFrame(rows).to_csv(outputdir / 'aoa_summary.csv',
+                                      index=False)
         # between droughts at the pilots: cycle-1 Env+S+T13 training,
         # cycle-2 Env+S+T18 cells, with the trait year dropped from names
         t13 = [f'T_{x}_13' for x in TRAITS] + ['T_qcfc_13']
@@ -265,12 +360,12 @@ def main(outputdir, aois, k):
         a = c1.rename(columns=gen)
         b = c2.rename(columns=gen)
         cols = es + [gen[c] for c in t13]
-        for p in PILOTS + ('pooled',):
+        for p in () if no_between else PILOTS + ('pooled',):
             aa = a if p == 'pooled' else a[a.aoi == p]
             bb = b if p == 'pooled' else b[b.aoi == p]
             for t in TARGETS:
-                r, dr = run(aa, bb, cols, t, f'{p} cycle 2 vs 1',
-                            features='Env+S+T')
+                r, dr, _, _ = run(aa, bb, cols, t, f'{p} cycle 2 vs 1',
+                                  features='Env+S+T')
                 rows += r
                 drivers += dr
     pd.DataFrame(rows).to_csv(outputdir / 'aoa_summary.csv', index=False)

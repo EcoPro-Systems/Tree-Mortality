@@ -186,9 +186,15 @@ def fetch_rows(img, transform, crs, r0, nrows, ncols, out_vars=OUT_VARS):
 @click.option('--scene', 'scenes', multiple=True,
               help='Fetch the Landsat 8 scene(s) of this date (YYYY-MM-DD) '
                    'instead of composites; repeatable')
+@click.option('--out-vars', default=','.join(OUT_VARS[:-1]),
+              show_default=True,
+              help='Composite bands and indices to keep (n_clear always); '
+                   'fewer keeps a large grid in memory')
 @click.option('--overwrite', is_flag=True)
 def main(configfile, outputdir, names, windows, variants, years, project,
-         jobs, scenes, overwrite):
+         jobs, scenes, out_vars, overwrite):
+    out_vars = [v for v in OUT_VARS if v in out_vars.split(',')
+                or v == 'n_clear']
     ee.Initialize(project=project,
                   opt_url='https://earthengine-highvolume.googleapis.com')
     config = load_config(configfile)
@@ -216,7 +222,7 @@ def main(configfile, outputdir, names, windows, variants, years, project,
                     click.echo(f'{outfile.name} exists; skipping')
                     continue
                 out = {v: np.full((len(yrs),) + shape, np.nan, np.float32)
-                       for v in OUT_VARS}
+                       for v in out_vars}
                 jobs_ = [(yi, y, r0) for yi, y in enumerate(yrs)
                          for r0 in range(0, shape[0], chunk)
                          if any(SENSOR_YEARS[s][0] <= y <= SENSOR_YEARS[s][1]
@@ -225,21 +231,23 @@ def main(configfile, outputdir, names, windows, variants, years, project,
                 with ThreadPoolExecutor(jobs) as pool:
                     futs = {}
                     for yi, y, r0 in jobs_:
-                        img = composite(VARIANTS[variant], y, doy, region)
+                        img = composite(VARIANTS[variant], y, doy,
+                                        region).select(out_vars)
                         n = min(chunk, shape[0] - r0)
                         futs[pool.submit(fetch_rows, img, transform, crs,
-                                         r0, n, shape[1])] = (yi, r0, n)
+                                         r0, n, shape[1],
+                                         out_vars)] = (yi, r0, n)
                     for f in as_completed(futs):
                         yi, r0, n = futs[f]
                         arrs = f.result()
-                        for v in OUT_VARS:
+                        for v in out_vars:
                             out[v][yi, r0:r0 + n] = arrs[v]
                 out['n_clear'] = np.nan_to_num(out['n_clear']).astype(
                     np.int16)
                 xs = transform.c + transform.a * (np.arange(shape[1]) + 0.5)
                 ys = transform.f + transform.e * (np.arange(shape[0]) + 0.5)
                 ds = xr.Dataset(
-                    {v: (('year', 'y', 'x'), out[v]) for v in OUT_VARS},
+                    {v: (('year', 'y', 'x'), out[v]) for v in out_vars},
                     coords={'year': yrs, 'y': ys, 'x': xs},
                     attrs={'crs': crs, 'transform': list(transform)[:6],
                            'doy_start': doy[0], 'doy_end': doy[1],

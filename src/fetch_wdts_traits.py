@@ -68,7 +68,8 @@ DATES = {
               2016: '20160609', 2017: '20170620', 2018: '20180621'},
 }
 BOX = {'sierra_nf': 'yosemite', 'neon_soap_teak': 'yosemite',
-       'seki': 'yosemite', 'stanislaus': 'tahoe'}
+       'seki': 'yosemite', 'yosemite_rest': 'yosemite',
+       'stanislaus': 'tahoe'}
 FLAG_BANDS = {'qc_all': 3, 'qc_fc': 4, 'qc_fs': 5, 'qc_uncertainty': 6,
               'qc_shadow': 7, 'qc_anomaly': 8, 'qc_pixanom': 9,
               'qc_range': 10, 'qc_edge': 11}
