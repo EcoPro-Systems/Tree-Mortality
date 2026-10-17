@@ -29,8 +29,20 @@ overshoot (Jump et al. 2017; Zhang et al. 2021).
    alone and together: the R^2 gain and the partial Spearman rho
    (cross-fitted residuals on Env+S).
 
+4. Earlier drought (Norlen & Goulden 2023, doi:10.7280/D1FQ2B): cells in
+   their 1999-2002 drought-exposure mask (Drought_first_300m_v7.tif, 300 m,
+   nearest cell) and their 1999 -> 2004 NDMI change (dNDMI_2004). No pilot
+   cell lies in the mask, so --earlier compares the cycle-1 (2012-16)
+   responses of the held-out yosemite_rest test cells inside and outside it
+   (cycle 1 only: no 2020-22 response of a held-out AOI is computed or
+   read; file opens logged with proto_aoa.guard). Reported: the medians,
+   their difference (1 km block-bootstrap CI), the R^2 gain of the flag and
+   of dNDMI_2004 over Env+S, and their partial rho.
+
     python proto_legacy_baseline.py $E/hls_results/legacy_baseline \
         -a neon_soap_teak -a sierra_nf
+    python proto_legacy_baseline.py $E/hls_results/legacy_baseline/earlier \
+        --earlier
 """
 import click
 import numpy as np
@@ -53,6 +65,7 @@ RESP = ('resistance', 'recovery', 'resilience')
 BASES = {'2017-19': (2017, 2019), '2008-11': (2008, 2011)}
 NULL = ((2000, 2003), (2004, 2007), (2008, 2011))
 LEARNER = 'hgb_tuned'
+NG = rc.E / 'norlen_goulden2023'
 KEY = ['cell_row', 'cell_col']
 
 
@@ -199,6 +212,87 @@ def partial_rho(d, target, x, cols):
     return dict(partial_rho=est, lo=lo, hi=hi, n=n)
 
 
+def norlen_goulden(aoi, d, k):
+    """The 1999-2002 drought flag and dNDMI_2004 at each cell centre"""
+    import rasterio
+    from pyproj import Transformer
+    transform, _, epsg = rc.aoi_info(aoi)
+    x = transform.c + transform.a * (d.cell_col.values * k + k / 2)
+    y = transform.f + transform.e * (d.cell_row.values * k + k / 2)
+    X, Y = Transformer.from_crs(f'EPSG:{epsg}', 'EPSG:5070',
+                                always_xy=True).transform(x, y)
+    out = {}
+    for name, f in (('ng_first', 'Drought_first_300m_v7.tif'),
+                    ('ng_dndmi04', 'dNDMI_2004_bigger_region_300m_v4.tif')):
+        with rasterio.open(NG / f) as src:
+            v = np.array([a[0] for a in src.sample(zip(X, Y))], float)
+        out[name] = np.where(v < -1, np.nan, v)  # -9999 no data
+    out['ng_first'] = (out['ng_first'] == 1).astype(float)
+    return d.assign(**out)
+
+
+def earlier(outputdir, k, n_boot, aoi='yosemite_rest'):
+    """Cycle-1 responses inside and outside the 1999-2002 drought mask"""
+    from proto_aoa import guard
+    from proto_heldout_strata import test_cells
+    opened = set()
+    with guard(opened):
+        for p in PILOTS:
+            dp = rc.cell_table({'e': rc.open_env(p).elevation.values},
+                               rc.undisturbed(rc.open_env(p), 2025), k)
+            n = int(norlen_goulden(p, dp, k).ng_first.sum())
+            click.echo(f'[{p}] {len(dp)} cells, {n} in the 1999-2002 mask')
+        valid = rc.undisturbed(rc.open_env(aoi), 2025)
+        d = build_cycle(aoi, k, 1, valid).merge(test_cells(aoi, k), on=KEY)
+        d = norlen_goulden(aoi, d, k).reset_index(drop=True)
+    click.echo(f'[{aoi}] {len(d)} test cells with cycle-1 responses, '
+               f'{int(d.ng_first.sum())} in the mask')
+    es = ENV + S_WALL
+    rows, lad, part = [], [], []
+    for t in TARGETS:
+        a = d.loc[d.ng_first == 1, t].dropna()
+        b = d.loc[d.ng_first == 0, t].dropna()
+        blocks = d.block1000.values
+        rng = np.random.default_rng(0)
+        ub = np.unique(blocks)
+        pos = {u: np.flatnonzero(blocks == u) for u in ub}
+        boot = []
+        for _ in range(n_boot):
+            i = np.concatenate([pos[u] for u in rng.choice(ub, len(ub))])
+            s_ = d.iloc[i]
+            boot.append(s_.loc[s_.ng_first == 1, t].median() -
+                        s_.loc[s_.ng_first == 0, t].median())
+        lo, hi = np.nanquantile(boot, [.025, .975])
+        rows.append(dict(aoi=aoi, target=t, n_in=len(a), n_out=len(b),
+                         median_in=a.median(), median_out=b.median(),
+                         diff=a.median() - b.median(), lo=lo, hi=hi))
+        click.echo(f'  {t:16s} in {a.median():+.4f} (n={len(a)}) out '
+                   f'{b.median():+.4f} (n={len(b)}) diff '
+                   f'{a.median() - b.median():+.4f} [{lo:+.4f},{hi:+.4f}]')
+    # dNDMI_2004 covers part of the AOI only: each feature on its own cells.
+    # Env+S may be missing (SPEI4 of water year 2015 is -inf in much of the
+    # Yosemite box); the GBM takes missing values.
+    for t in ('ndmi_resistance', 'nirv_resistance'):
+        for x, name in (('ng_first', 'first'), ('ng_dndmi04', 'dNDMI04')):
+            s_ = d.dropna(subset=[t, x])
+            lad += ladder_rows(s_, t, {'Env+S': es, f'Env+S+{name}': es + [x]},
+                               [('Env+S', f'Env+S+{name}')], n_boot, aoi=aoi,
+                               part='earlier',
+                               n_in_mask=int(s_.ng_first.sum()))
+            part.append(dict(aoi=aoi, target=t, feature=x,
+                             n_in_mask=int(s_.ng_first.sum()),
+                             **partial_rho(s_, t, x, es)))
+            click.echo(f'    partial rho {x}: {part[-1]}')
+    outputdir.mkdir(parents=True, exist_ok=True)
+    pd.DataFrame(rows).to_csv(outputdir / 'earlier_medians.csv', index=False)
+    pd.DataFrame(lad).to_csv(outputdir / 'earlier_ladder.csv', index=False)
+    pd.DataFrame(part).to_csv(outputdir / 'earlier_partial.csv', index=False)
+    (outputdir / 'earlier_inputs.txt').write_text('\n'.join(sorted(opened))
+                                                  + '\n')
+    click.echo(f'{len(opened)} input files; none is a held-out cycle-2 '
+               'response input')
+
+
 @click.command()
 @click.argument('outputdir', type=click.Path(path_type=Path))
 @click.option('-a', '--aoi', 'aois', multiple=True, default=PILOTS,
@@ -206,7 +300,11 @@ def partial_rho(d, target, x, cols):
 @click.option('-k', default=3, show_default=True)
 @click.option('--n-boot', default=1000, show_default=True)
 @click.option('--parts', default='1,2,3', show_default=True)
-def main(outputdir, aois, k, n_boot, parts):
+@click.option('--earlier', 'do_earlier', is_flag=True,
+              help='Only the 1999-2002 drought comparison (part 4)')
+def main(outputdir, aois, k, n_boot, parts, do_earlier):
+    if do_earlier:
+        return earlier(outputdir, k, n_boot)
     parts = set(parts.split(','))
     outputdir.mkdir(parents=True, exist_ok=True)
     rho, null, lad, part = [], [], [], []

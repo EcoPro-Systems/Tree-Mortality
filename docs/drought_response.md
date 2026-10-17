@@ -35,6 +35,7 @@ analysed the same way.
 | Landsat-based canopy water content | `brodrick2019/<aoi>_cwc.nc`; raw in `brodrick2019/raw/` | From `fetch_brodrick2019.py`: the dry-season (Jul–Aug) 30 m CWC of Brodrick et al. (2019), PANGAEA 897276 (CC BY 4.0), for 2011, 2013, 2014 and 2015 (no 2012 map exists), with the percent changes 2011 → 2013/2014/2015. Saves `record.json` |
 | GEDI-fused annual structure | `structure/<aoi>_gedi_fusion.nc` | From `fetch_gedi_fusion.py`: unpublished annual 30 m maps extrapolating GEDI footprints wall to wall, AlphaEarth-embedding based (RH98, cover, biomass, 2018–2025) and Landsat-model based (height, 2015–2020 and 2022), for NEON, `sierra_nf` and `stanislaus`. Source paths and sizes in `structure/record.json` (§46) |
 | ERA5-Land monthly temperature and VPD | `era5/era5_land_monthly_vpd.nc` | From `fetch_era5_land_vpd_ee.py` (Earth Engine `ECMWF/ERA5_LAND/DAILY_AGGR`), 0.1°, 1981–2022: monthly means of daily mean and maximum 2 m temperature, dewpoint, and afternoon VPD (es(daily Tmax) − ea(daily mean dewpoint)) |
+| Norlen & Goulden (2023) drought layers | `norlen_goulden2023/` | Their Dryad data (doi:10.7280/D1FQ2B), downloaded by hand: 1999–2002 and 2012–15 drought-exposure masks, dNDMI 1999→2004 and 2012→2017, and more (300 m, EPSG:5070) |
 | BCMv8 April-1 snowpack | `BCMv8/BCMv8_pck_mar.nc` | End-of-March `pck` from the monthly BCMv8 grids, 1981–2024 (cached by `proto_drought_kind.py`) |
 
 ## Airborne imaging spectroscopy over the study boxes, 2018–2025 (`hls_results/airborne_coverage/`)
@@ -4114,8 +4115,25 @@ NIRv):
 - **For the legacy rule.** Report legacy gains on the cycle-2 recovery, or
   on responses that share no window with cycle 1, next to the 2017–19-based
   ones. Read the resilience reversal as at most partly a dampening effect.
-- **Not done.** Overlap with the Norlen & Goulden (2023) 1999–2002 drought
-  mask: Dryad's download API refused unauthenticated requests.
+- **The 1999–2002 drought** (Norlen & Goulden 2023; their Dryad data,
+  doi:10.7280/D1FQ2B, in `norlen_goulden2023/`; `--earlier`).
+  - **Coverage.** No pilot cell lies in their 1999–2002 drought-exposure
+    mask. 26,897 of the 221,745 `yosemite_rest` test cells with cycle-1
+    responses do. Cycle 1 is not held out, so these cells' 2012–16
+    responses are compared inside and outside the mask (`earlier/`; the
+    guard logged no cycle-2 input).
+  - **Raw.** Exposed cells lost slightly more in 2012–16 (NDMI resistance
+    −0.003 [−0.005, −0.002]; NIRv −0.022 [−0.029, −0.016]) and recovered
+    more (+0.013 and +0.042).
+  - **Beyond Env+S.** The flag adds nothing (R² gain ≤ +0.001; partial ρ
+    −0.014 / −0.015). Their 1999 → 2004 NDMI change adds ≤ +0.002 (partial
+    ρ +0.04 / 0.00; 179,919 cells).
+  - **Reading.** At 90 m within the Yosemite-box remainder, exposure to the
+    earlier drought did not dampen the 2012–16 canopy loss. The dampening
+    they report is regional, mostly south of these sites.
+  - **SPEI4 caveat.** SPEI4 of water year 2015 is −inf in much of the
+    Yosemite and Tahoe boxes. Cycle-1 `spei4_min_dr` is therefore missing
+    for 66% of these cells, and the GBM takes it as missing.
 
 ### 50. Is the mortality trait gain a matter of forest composition? (`hls_results/mortality_composition/`)
 
@@ -4919,7 +4937,9 @@ do two references made independently of both side with?
     cycle 1, it shrinks to −0.08 to −0.56, and to 0.00 to −0.21 on
     harmonized composites. Lidar-measured canopy loss explains none of the
     legacy effect, and overshoot little. Cycle-1 resistance persists
-    (partial ρ +0.13 to +0.17).
+    (partial ρ +0.13 to +0.17). Exposure to the 1999–2002 drought did not
+    dampen 2012–16 canopy loss in the `yosemite_rest` cells it covers (R²
+    gain ≤ +0.001); no pilot cell lies in that drought's mask.
 42. **At NEON the mortality trait gain is not a composition proxy** (§50).
     Within conifer cells (88% of them), lidar still absorbs it (Tres beyond
     the 2013 trees −0.02 to +0.02). The gain is largest in pine stands,
@@ -5006,7 +5026,7 @@ predictors of a cycle without its responses); `cohort` in
 feature sets through `pmap`. `proto_aoa.py` (`--freeze`, `--no-between`; the held-out AOA in
 `config/heldout_aoa.yml`, joined by `proto_response_transfer.aoa_flags`);
 `proto_drought_kind.py`; `fetch_era5_land_vpd_ee.py`;
-`proto_legacy_baseline.py` (`--parts`); `proto_mortality_composition.py`
+`proto_legacy_baseline.py` (`--parts`, `--earlier`); `proto_mortality_composition.py`
 (`--part`, `--target`, `--fold-seeds`, `--seed-subsets`, `--tag`);
 `proto_recovery_climate.py`; `proto_trait_date.py`;
 `proto_teak_reference.py`; `--update` and `--bcm-vars` in
