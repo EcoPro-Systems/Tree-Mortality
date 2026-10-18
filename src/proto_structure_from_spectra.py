@@ -113,8 +113,8 @@ def no_lidar(d, source, T, W, n_boot, aoi, scale_m):
 @click.argument('outputdir', type=click.Path(path_type=Path))
 @click.option('-a', '--aoi', 'aois', multiple=True, required=True)
 @click.option('--structure', 'sources', multiple=True,
-              default=list(STRUCTURES), show_default=True,
-              type=click.Choice(list(STRUCTURES)))
+              default=list(METRICS), show_default=True,
+              type=click.Choice(list(METRICS)))
 @click.option('--response-dir', type=click.Path(path_type=Path),
               default=rc.E / 'hls_results/response')
 @click.option('--dynamics-dir', type=click.Path(path_type=Path),

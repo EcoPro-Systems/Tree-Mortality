@@ -139,7 +139,8 @@ Annual indices are first averaged to the cell.
     commercial thinning) produced one-year NDMI crashes that looked like the
     most "divergent" drought responses. The broader mask removes 14.9% of
     the MTBS-only sample at NEON and 2.6% at `sierra_nf`. The MTBS-only runs
-    are kept in `hls_results/*_mtbs_only/` for comparison.
+    are kept in `hls_results/*_mtbs_only/` for comparison; they use the old
+    gamma SPEI (§54) and were not rerun.
 - **Feature blocks:**
   - **Env:** 1981–2010 CWD/PPT/Tmax normals; 2012–16 cumulative and 2014–16
     mean CWD anomaly; 2014–16 minimum SPEI4 and Tmax/PPT anomalies; 10 terrain
@@ -191,7 +192,9 @@ Annual indices are first averaged to the cell.
 All numbers are from 90 m cells, with 95% block-bootstrap CIs over 1 km
 blocks, unless noted. The 5 km-block CIs are wider but lead to the same
 conclusions; both are in the CSVs. Cell counts are 44,079 at
-`neon_soap_teak` and 58,676 at `sierra_nf`.
+`neon_soap_teak` and 58,676 at `sierra_nf`. SPEI is the GEV-based index of
+§54 (1980–2005 reference) throughout; every SPEI-dependent result was rerun
+with it.
 
 ### 1. Same stress, different trajectories (`hls_results/response{,_sierra}/`)
 
@@ -199,38 +202,46 @@ conclusions; both are in the CSVs. Cell counts are 44,079 at
 
 | Metric | NEON | `sierra_nf` |
 |---|---|---|
-| NDMI resistance | 0.725 [0.704, 0.744] | 0.554 [0.533, 0.575] |
-| NDMI recovery | 0.683 [0.658, 0.705] | 0.529 [0.507, 0.548] |
-| NDMI resilience | 0.634 [0.609, 0.655] | 0.604 [0.587, 0.619] |
-| NDMI recovery time | 0.441 | 0.415 |
-| NDMI stress response | 0.705 | 0.490 |
-| NIRv resistance / recovery / resilience | 0.769 / 0.694 / 0.595 | 0.589 / 0.456 / 0.613 |
+| NDMI resistance | 0.734 [0.714, 0.752] | 0.562 [0.540, 0.583] |
+| NDMI recovery | 0.695 [0.671, 0.717] | 0.533 [0.511, 0.552] |
+| NDMI resilience | 0.647 [0.623, 0.668] | 0.608 [0.592, 0.623] |
+| NDMI recovery time | 0.455 | 0.420 |
+| NDMI stress response | 0.710 | 0.444 |
+| NIRv resistance / recovery / resilience | 0.781 / 0.717 / 0.609 | 0.593 / 0.463 / 0.618 |
 
-- **Structure matters on top of climate.** S adds +0.05 to +0.24 R² to Env
+- **Stress response now covers every cell.** It is the per-cell slope on
+  SPEI4, and under the earlier gamma SPEI it was missing wherever the 2015
+  SPEI4 was −inf (§54). It now uses all 44,079 NEON and 58,676 `sierra_nf`
+  cells (was 36,646 and 55,511), and its values change with the new SPEI4.
+  The added cells are the record-dry ones.
+  With them, the `sierra_nf` stress-response R² drops from 0.490 to 0.444;
+  NEON moves from 0.705 to 0.710.
+- **Structure matters on top of climate.** S adds +0.04 to +0.23 R² to Env
   for every metric at both AOIs; the CIs exclude 0 at 1 and 5 km blocks.
-- **Baseline greenness (B1) adds little** on top of Env+S (+0.01 to +0.05).
-  On its own it explains 0.07–0.41.
+- **Baseline greenness (B1) adds little** on top of Env+S (+0.01 to +0.05;
+  +0.03 to +0.08 for stress response). On its own it explains 0.07–0.42.
 
 **Unexplained variance, by three measures:**
 
 - **Within-bin share of variance.** With cells binned by CWD-anomaly quintile
   × 200 m elevation band × structure tercile, 36–59% of the variance is
-  within bins at NEON and 67–80% at `sierra_nf`.
+  within bins at NEON and 67–82% at `sierra_nf`. The upper end is now the
+  `sierra_nf` NDMI stress response, which has every cell.
 - **Noise-adjusted residual.** The Env+S residual variance minus the
   placebo noise, scaled for the number of years averaged, as a share of the
   total variance:
 
   | Metric | NEON | `sierra_nf` |
   |---|---|---|
-  | NDMI resistance | 12% | 30% |
-  | NDMI recovery | 17% | 39% |
-  | NDMI resilience | 28% | 36% |
+  | NDMI resistance | 11% | 29% |
+  | NDMI recovery | 15% | 38% |
+  | NDMI resilience | 27% | 35% |
 
   The placebo includes real year-to-year variation, so these are lower
   bounds.
 - **Spatial coherence.** The residuals are structured in space. The
-  exponential-variogram nugget is 24–46% of the residual variance at NEON
-  and 23–50% at `sierra_nf`, with practical ranges of 0.6–1.5 km. This is
+  exponential-variogram nugget is 31–48% of the residual variance at NEON
+  and 23–49% at `sierra_nf`, with practical ranges of 0.6–1.4 km. This is
   stand-scale structure, not pixel noise.
 
 **NDMI is the better index for this analysis.** NIRv resistance's within-bin
@@ -251,20 +262,22 @@ sits well above its placebo.
 
 ### 2. Do traits add to Env+S? (`hls_results/response_traits{,_sierra}/`)
 
-Gain in R² over Env+S, with the 95% CI:
+Gain in R² over Env+S, with the 95% CI (GEV SPEI, §54; 44,079 NEON and
+58,676 `sierra_nf` cells; mortality uses the 6,866 NEON cells of the
+corrected lidar-tree cohort, §41):
 
 | Target | NEON +T | NEON +Tres | `sierra_nf` +T | `sierra_nf` +Tres |
 |---|---|---|---|---|
-| NDMI resistance | +0.024 [0.020, 0.028] | +0.018 [0.013, 0.022] | +0.044 [0.038, 0.050] | +0.033 [0.028, 0.039] |
-| NDMI resistance, 2015–16 only | +0.024 [0.019, 0.029] | +0.015 [0.010, 0.019] | +0.037 [0.033, 0.042] | +0.026 [0.022, 0.030] |
-| NDMI recovery | **+0.065 [0.056, 0.074]** | +0.046 [0.038, 0.054] | **+0.089 [0.081, 0.097]** | +0.070 [0.063, 0.077] |
-| NDMI resilience | +0.059 [0.050, 0.068] | +0.042 [0.034, 0.050] | +0.052 [0.046, 0.059] | +0.042 [0.037, 0.048] |
-| NDMI recovery time | +0.044 [0.037, 0.053] | +0.031 [0.024, 0.039] | +0.036 [0.031, 0.042] | +0.027 [0.021, 0.032] |
-| NDMI stress response | +0.022 [0.016, 0.028] | +0.014 [0.010, 0.019] | +0.055 [0.048, 0.062] | +0.042 [0.036, 0.048] |
-| NIRv resistance | +0.020 [0.015, 0.025] | +0.011 [0.008, 0.015] | +0.040 [0.033, 0.047] | +0.031 [0.025, 0.037] |
-| NIRv recovery | +0.046 [0.037, 0.056] | +0.033 [0.025, 0.042] | +0.073 [0.065, 0.084] | +0.060 [0.052, 0.070] |
-| NIRv resilience | +0.043 [0.036, 0.049] | +0.024 [0.018, 0.030] | +0.044 [0.038, 0.051] | +0.033 [0.028, 0.038] |
-| Lidar mortality fraction (NEON) | +0.083 [0.061, 0.107] | +0.041 [0.021, 0.065] | – | – |
+| NDMI resistance | +0.020 [0.015, 0.025] | +0.013 [0.008, 0.018] | +0.041 [0.035, 0.047] | +0.031 [0.026, 0.037] |
+| NDMI resistance, 2015–16 only | +0.020 [0.016, 0.025] | +0.011 [0.007, 0.015] | +0.033 [0.028, 0.038] | +0.025 [0.021, 0.029] |
+| NDMI recovery | **+0.057 [0.048, 0.066]** | +0.039 [0.031, 0.047] | **+0.087 [0.079, 0.095]** | +0.070 [0.063, 0.078] |
+| NDMI resilience | +0.052 [0.043, 0.061] | +0.037 [0.029, 0.046] | +0.051 [0.045, 0.057] | +0.042 [0.036, 0.048] |
+| NDMI recovery time | +0.040 [0.032, 0.048] | +0.023 [0.016, 0.030] | +0.034 [0.029, 0.040] | +0.023 [0.018, 0.028] |
+| NDMI stress response | +0.021 [0.015, 0.028] | +0.014 [0.010, 0.019] | +0.065 [0.057, 0.074] | +0.051 [0.043, 0.059] |
+| NIRv resistance | +0.014 [0.011, 0.018] | +0.007 [0.004, 0.010] | +0.039 [0.032, 0.046] | +0.029 [0.024, 0.035] |
+| NIRv recovery | +0.037 [0.029, 0.045] | +0.024 [0.016, 0.031] | +0.069 [0.061, 0.079] | +0.059 [0.052, 0.068] |
+| NIRv resilience | +0.036 [0.029, 0.043] | +0.018 [0.012, 0.025] | +0.045 [0.039, 0.051] | +0.036 [0.031, 0.041] |
+| Lidar mortality fraction (NEON) | +0.058 [0.033, 0.082] | +0.025 [0.004, 0.042] | – | – |
 
 - **Every CI excludes 0**, at both AOIs. S here is the wall-to-wall
   structure layers; with lidar structure (below), the mortality and
@@ -273,21 +286,30 @@ Gain in R² over Env+S, with the 95% CI:
     predictable from climate, terrain and structure.
   - It also includes resistance measured only over 2015–16, which avoids
     any overlap with the 2014 flights.
+- **What the new SPEI changed.** Env+S itself improves a little (NEON NDMI
+  recovery 0.683 → 0.695), so the NEON trait gains shrink by 0.001–0.009
+  (mortality by 0.025, which also reflects the corrected cohort). The
+  `sierra_nf` gains move by ≤ 0.004, except stress response, which now uses
+  every cell (it lost 7,433 NEON and 3,165 `sierra_nf` cells to the −inf
+  SPEI4 before) and rises to +0.065 there.
 - **Size of the gains.**
   - They are 2–10× what traits added to lidar structure and site for the
     mortality fraction in the earlier test (+0.008).
   - They are largest for **recovery**, where they account for about 40% of
     the noise-adjusted variance Env+S leaves unexplained.
-- **Canopy water.** EWT adds +0.003 to +0.024 on top of Env+S, and little
-  beyond the traits (Env+S+T+W vs Env+S+T: ≤ +0.011).
-- **2014 traits add nothing beyond 2013** (Env+S+T+T14 vs Env+S+T ≈ 0).
+- **Canopy water.** EWT adds +0.004 to +0.025 on top of Env+S for the
+  Landsat targets (+0.035 for mortality), and little beyond the traits
+  (Env+S+T+W vs Env+S+T: ≤ +0.011; +0.012 for mortality).
+- **2014 traits add a little beyond 2013** (Env+S+T+T14 vs Env+S+T: +0.005
+  to +0.023, CIs above 0). The earlier text said ≈ 0, which the table did
+  not support under either SPEI (+0.005 to +0.024 before).
 
 **Directions.** They replicate at both AOIs, from residual traits within
 aridity × elevation strata (partial dependence and ρ):
 - **LMA:** higher LMA than Env+S predicts goes with worse recovery (ρ −0.17
   / −0.19) and, at NEON, more mortality (+0.13).
 - **Nitrogen:** higher N than Env+S predicts goes with better recovery
-  (+0.19 / +0.21) and less mortality (−0.12).
+  (+0.19 / +0.22) and less mortality (−0.14).
 - **Canopy water:** wetter 2013 canopies lost more (EWT vs resistance
   −0.20 / −0.35).
 - These match the NEON trait–mortality directions of Queally et al. 2025 and
@@ -297,7 +319,7 @@ aridity × elevation strata (partial dependence and ρ):
   terrain and structure variable.
 
 **Where traits matter** (`response_traits_conditional.csv`):
-- **Mortality, by site.** At NEON the trait gain is +0.19 [0.13, 0.27] at
+- **Mortality, by site.** At NEON the trait gain is +0.16 [0.10, 0.24] at
   SOAP (lower, drier, pine/cedar) vs +0.04 [0.02, 0.06] at TEAK (higher,
   fir). This is the site contrast Queally et al. 2025 reported.
   Resilience follows the same pattern (+0.09 vs +0.04).
@@ -306,27 +328,33 @@ aridity × elevation strata (partial dependence and ρ):
 - **Aridity.** Across aridity terciles (1981–2010 CWD) there is no
   consistent "traits matter more where it is dry" pattern at either AOI.
   At `sierra_nf` the resistance gain is larger in the wettest tercile
-  (+0.066 vs +0.027 in the driest).
+  (+0.066 vs +0.023 in the driest).
 - **Trait × CWD interactions** in SHAP are negligible. The context
   dependence looks like site or host composition, not aridity.
 
 **Are the traits standing in for structure?** The S layers above are
 wall-to-wall products (GLAD height, TCC, LANDFIRE), which describe stands
-much less well than lidar. The check uses the 7,040 NEON cells with lidar
-trees, adds the lidar summaries (tree count, mean/p90/max height, fraction
+much less well than lidar. The check uses the NEON cells with lidar trees,
+adds the lidar summaries (tree count, mean/p90/max height, fraction
 > 30 m, crown area, fraction dead in 2013), and recomputes the residual
-traits against Env+S+Lidar (`response_traits/lidar_structure_check.csv`).
+traits against Env+S+Lidar. It was first run as a one-off on 7,040 cells
+(`response_traits/lidar_structure_check.csv`, gamma SPEI, old cohort); the
+numbers below are from the scripted repeat in §5
+(`lidar_check/lidar_check_neon2013.csv`, 6,866 cells, GEV SPEI, corrected
+cohort):
 
 | Target | Lidar over Env+S | T over Env+S+Lidar | Tres over Env+S+Lidar |
 |---|---|---|---|
-| Lidar mortality fraction | +0.148 [0.119, 0.182] | +0.025 [0.013, 0.038] | +0.003 [−0.007, 0.011] |
-| NDMI resilience | +0.056 [0.036, 0.074] | +0.015 [0.000, 0.032] | −0.010 [−0.024, 0.001] |
-| NDMI recovery | +0.060 [0.036, 0.081] | **+0.064 [0.046, 0.082]** | **+0.038 [0.019, 0.057]** |
+| Lidar mortality fraction | +0.113 [0.077, 0.148] | +0.014 [−0.001, 0.028] | −0.004 [−0.012, 0.006] |
+| NDMI resilience | +0.052 [0.036, 0.067] | +0.024 [0.010, 0.037] | −0.004 [−0.017, 0.009] |
+| NDMI recovery | +0.056 [0.033, 0.081] | **+0.069 [0.051, 0.086]** | **+0.049 [0.032, 0.066]** |
 
 - **Mortality and resilience.** Most of the trait gain comes from traits
   standing in for the stand structure that lidar measures directly. Once
   lidar is in the model, the independent (residual) trait contribution is
-  indistinguishable from 0, as in the earlier predisposition test.
+  indistinguishable from 0, as in the earlier predisposition test. For
+  mortality even the full trait gain over lidar is now indistinguishable
+  from 0 (it was +0.025 [0.013, 0.038] in the one-off check).
 - **Recovery.** The trait gain is unchanged by lidar structure, and most of
   it survives residualization.
 - **Recovery is therefore the response where AVIRIS-C traits carry
@@ -364,24 +392,27 @@ notes gave that all-pixel series as "forest".
 
 | Target | A − L (alone) | L+A − L | EnvS+A − EnvS | EnvS+L+A − EnvS+L |
 |---|---|---|---|---|
-| NEON NDMI recovery | **+0.118 [0.075, 0.162]** | +0.321 | +0.015 | +0.007 [0.004, 0.009] |
-| NEON NDMI resilience | −0.018 (n.s.) | +0.164 | +0.039 | +0.013 [0.010, 0.017] |
-| NEON lidar mortality | −0.102 | +0.125 | +0.054 | +0.027 [0.006, 0.047] |
-| `sierra_nf` NDMI recovery | **+0.150 [0.130, 0.170]** | +0.207 | +0.015 | +0.010 [0.007, 0.013] |
-| `sierra_nf` NIRv recovery | **+0.076 [0.055, 0.097]** | +0.153 | +0.013 | +0.007 [0.004, 0.011] |
-| `sierra_nf` NDMI resilience | +0.019 (n.s.) | +0.123 | +0.023 | +0.007 [0.005, 0.010] |
+| NEON NDMI recovery | **+0.118 [0.075, 0.162]** | +0.321 | +0.010 | +0.006 [0.004, 0.008] |
+| NEON NDMI resilience | −0.018 (n.s.) | +0.164 | +0.034 | +0.011 [0.007, 0.014] |
+| NEON lidar mortality | −0.102 | +0.125 | +0.081 | +0.027 [0.008, 0.045] |
+| `sierra_nf` NDMI recovery | **+0.150 [0.130, 0.170]** | +0.207 | +0.014 | +0.009 [0.006, 0.012] |
+| `sierra_nf` NIRv recovery | **+0.076 [0.055, 0.097]** | +0.153 | +0.013 | +0.007 [0.004, 0.010] |
+| `sierra_nf` NDMI resilience | +0.019 (n.s.) | +0.123 | +0.019 | +0.006 [0.004, 0.009] |
 
 - **Head to head, AVIRIS change beats Landsat change for recovery** at both
   AOIs. Landsat change is equal or better for resilience and mortality.
 - **The two are complementary.** L+A beats L by +0.10 to +0.32 everywhere.
 - **On top of Env+S and Landsat change,** AVIRIS change still adds a small
-  gain (+0.006 to +0.014) whose CI excludes 0 for every Landsat target. For
-  the lidar mortality fraction it adds +0.018 (2013→2014) to +0.027
-  (2013→2015) on 6,885 lidar cells. Both CIs exclude 0 under the default
-  folds but not under every fold assignment (§36). Before the gridding fix
-  of §41 it was +0.017 to +0.022, with a CI touching 0.
+  gain (+0.004 to +0.011) whose CI excludes 0 for every Landsat target. For
+  the lidar mortality fraction (6,885 lidar cells) it adds +0.027 [0.008,
+  0.045] for 2013→2015, but only +0.014 [−0.001, 0.026] for 2013→2014: with
+  the finite SPEI of §54 the 2013→2014 CI now includes 0 even under the
+  default folds (it was +0.018 [0.004, 0.031] with the gamma SPEI). The
+  2013→2015 gain still does not hold under every fold assignment (§36).
+  Before the gridding fix of §41 the two were +0.017 to +0.022, with a CI
+  touching 0.
 - **Recovery failure** (bottom quintile of NDMI resilience), AUC at NEON:
-  Env+S 0.912; +L 0.929; +L+A 0.932.
+  Env+S 0.914; +L 0.930; +L+A 0.933.
 - **Cross-track normalization** helps the Landsat targets (A vs raw A: +0.03
   to +0.09) but hurts 2013→2015 lidar mortality (−0.042). Both versions are
   reported.
@@ -396,17 +427,17 @@ Setup: NEON, 90 m. 24,342 cells had no fire or harvest through 2025.
 
 | Target | Env+S within C1 (R²) | within C2 | C1→C2 R² | C1→C2 ρ | C2→C1 ρ | C1 metric vs C2 metric (ρ) |
 |---|---|---|---|---|---|---|
-| NDMI resistance | 0.755 | 0.578 | −2.96 | 0.12 | 0.05 | 0.23 |
-| NDMI recovery | 0.651 | 0.595 | −0.42 | 0.22 | 0.25 | 0.26 |
-| NDMI resilience | 0.652 | 0.532 | −3.57 | **−0.39** | **−0.51** | **−0.41** |
-| NIRv resistance | 0.799 | 0.628 | −2.67 | 0.12 | 0.11 | 0.19 |
-| NIRv recovery | 0.704 | 0.638 | −0.27 | 0.41 | 0.30 | 0.24 |
-| NIRv resilience | 0.644 | 0.660 | −3.04 | **−0.50** | **−0.53** | **−0.62** |
+| NDMI resistance | 0.761 | 0.580 | −2.30 | 0.15 | −0.05 | 0.23 |
+| NDMI recovery | 0.668 | 0.592 | −0.95 | 0.14 | 0.21 | 0.26 |
+| NDMI resilience | 0.672 | 0.537 | −2.88 | **−0.36** | **−0.57** | **−0.41** |
+| NIRv resistance | 0.809 | 0.631 | −2.74 | 0.12 | −0.02 | 0.19 |
+| NIRv recovery | 0.720 | 0.637 | −0.52 | 0.31 | 0.27 | 0.24 |
+| NIRv resilience | 0.657 | 0.666 | −2.59 | **−0.54** | **−0.51** | **−0.62** |
 
 - **Within a drought, Env+S explains the spatial pattern well.** Across
   droughts it has no absolute skill (every transferred R² < 0) and little
   rank skill.
-  - For resistance and recovery, ρ ≤ 0.41.
+  - For resistance and recovery, ρ ≤ 0.31 (C2→C1 resistance about 0).
   - For resilience the ranking reverses.
   - The same holds for Env alone, B1 alone, and Env+S+B1.
 - **The forcing is similar in both droughts, so it isn't the cause.** The
@@ -420,14 +451,14 @@ Setup: NEON, 90 m. 24,342 cells had no fire or harvest through 2025.
     C2 resilience ρ −0.31), consistent with regrowth after the die-off.
   - Cycle-1 response is therefore a necessary predictor for the next
     drought.
-- **Same at 270 m:** within-drought R² 0.65–0.85; transfer ρ 0.05–0.32
-  for resistance and recovery, −0.43 to −0.72 for resilience.
+- **Same at 270 m:** within-drought R² 0.66–0.86; transfer ρ −0.01 to
+  0.33 for resistance and recovery, −0.47 to −0.73 for resilience.
 - This extends, to continuous responses, the earlier finding that
   forcing-only mortality models fail across years.
 
 ### 5. Traits vs airborne lidar structure beyond the NEON trees (`hls_results/lidar_check/`)
 
-§2's lidar check used only the 7,040 NEON cells with 2013 lidar trees. It
+§2's lidar check used only the NEON cells with 2013 lidar trees. It
 is now scripted (`proto_response_traits.py --structure`) and repeated with
 two NASA airborne lidar sources (`lidar_coverage.md`,
 `fetch_lidar_structure.py`):
@@ -438,6 +469,11 @@ two NASA airborne lidar sources (`lidar_coverage.md`,
 
 Each run keeps the cells the source covers (≥ 70% of a 90 m cell), adds its
 structure block L to Env+S, and residualizes the traits against Env+S+L.
+The tables below use the GEV SPEI (§54) and the corrected lidar-tree cohort
+(§41): the NEON 2013 tree check now has 6,866 cells (7,040 before the
+cohort fix), and the mortality rows use the corrected fraction. Stress
+response now uses every cell of each check; under the old gamma SPEI it lost
+the cells where SPEI4 was −inf (3,997 / 17,601 / 22,579 / 45,957 cells).
 
 **The structure layers agree with each other and with the NEON trees**
 (`structure_agreement.csv`, 90 m, Spearman ρ):
@@ -448,67 +484,78 @@ structure block L to Env+S, and residualizes the traits against Env+S+L.
   that traits could stand in for in §2.
 
 **Does ASO already record the die-off?** (`structure_leakage.csv`). On the
-NEON lidar-tree cells, ASO adds +0.012 [−0.001, 0.026] to the mortality
-model once NEON 2013 structure is in, and LVIS 2008 adds +0.004. Both are
-consistent with 0. ASO cover is unrelated to mortality (ρ ≈ 0); its link to
-mortality is the same "taller stands died more" link as the 2013 trees.
-ASO therefore behaves as a structure control, not as a mortality map.
+NEON lidar-tree cells, ASO adds +0.015 [0.002, 0.027] to the mortality
+model once NEON 2013 structure is in (5,294 cells), and LVIS 2008 adds
++0.006 [−0.005, 0.017] (3,619 cells). The ASO increment now just excludes 0
+(it was +0.012 [−0.001, 0.026] before the cohort fix and the new SPEI), but
+it is small next to the +0.044 that the NEON 2013 trees add over Env+S on
+the same cells. ASO cover is unrelated to mortality (ρ −0.04 to −0.02); its
+link to mortality is the same "taller stands died more" link as the 2013
+trees. ASO therefore behaves mostly as a structure control, not as a
+mortality map.
 
 **Trait gains over Env+S+L** (residual traits Tres in brackets; 95% CI,
 1 km blocks):
 
-| Target | NEON, NEON 2013 trees (7,040 cells) | NEON, LVIS 2008 (21,826) | NEON, ASO (29,004) | `sierra_nf`, ASO (48,731) |
+| Target | NEON, NEON 2013 trees (6,866 cells) | NEON, LVIS 2008 (21,826) | NEON, ASO (29,004) | `sierra_nf`, ASO (48,731) |
 |---|---|---|---|---|
-| NDMI recovery | +0.064 [0.046, 0.082] (**+0.038** [0.019, 0.057]) | +0.072 [0.059, 0.086] (**+0.048** [0.036, 0.060]) | +0.056 [0.044, 0.067] (**+0.038** [0.029, 0.048]) | +0.037 [0.032, 0.042] (**+0.025** [0.020, 0.029]) |
-| NIRv recovery | +0.072 (+0.047 [0.020, 0.077]) | +0.073 (+0.058 [0.042, 0.077]) | +0.072 (+0.044 [0.026, 0.060]) | +0.046 (+0.031 [0.026, 0.036]) |
-| NDMI stress response | +0.030 (+0.028 [0.017, 0.044]) | +0.034 (+0.022 [0.013, 0.032]) | +0.033 (+0.024 [0.016, 0.034]) | +0.035 (+0.021 [0.016, 0.026]) |
-| NDMI resistance | +0.019 (+0.003 [−0.011, 0.018]) | +0.027 (+0.013 [0.007, 0.020]) | +0.010 (+0.010 [0.004, 0.016]) | +0.022 (+0.012 [0.008, 0.016]) |
-| NDMI resilience | +0.015 (−0.010 [−0.024, 0.001]) | +0.048 (+0.030 [0.022, 0.038]) | +0.027 (+0.015 [0.010, 0.020]) | +0.020 (+0.013 [0.009, 0.017]) |
-| NDMI recovery time | +0.018 (+0.009, n.s.) | +0.018 (+0.009 [0.002, 0.017]) | +0.018 (+0.011 [0.005, 0.016]) | +0.021 (+0.009 [0.005, 0.014]) |
-| Lidar mortality fraction | +0.025 (+0.003, n.s.) | +0.013 (−0.006, n.s.) | +0.026 (+0.021 [0.001, 0.041]) | – |
+| NDMI recovery | +0.069 [0.051, 0.086] (**+0.049** [0.032, 0.066]) | +0.068 [0.055, 0.081] (**+0.044** [0.034, 0.055]) | +0.052 [0.041, 0.063] (**+0.034** [0.024, 0.043]) | +0.036 [0.031, 0.041] (**+0.024** [0.020, 0.029]) |
+| NIRv recovery | +0.065 (+0.046 [0.020, 0.072]) | +0.047 (+0.033 [0.022, 0.045]) | +0.054 (+0.028 [0.018, 0.039]) | +0.042 (+0.029 [0.023, 0.035]) |
+| NDMI stress response | +0.040 (+0.018 [0.003, 0.037]) | +0.037 (+0.030 [0.021, 0.041]) | +0.048 (+0.027 [0.018, 0.038]) | +0.046 (+0.031 [0.025, 0.037]) |
+| NDMI resistance | +0.023 (+0.004 [−0.004, 0.014]) | +0.027 (+0.017 [0.010, 0.025]) | +0.015 (+0.009 [0.004, 0.015]) | +0.022 (+0.013 [0.009, 0.017]) |
+| NDMI resilience | +0.024 (−0.004 [−0.017, 0.009]) | +0.043 (+0.026 [0.018, 0.035]) | +0.023 (+0.012 [0.007, 0.018]) | +0.019 (+0.013 [0.009, 0.016]) |
+| NDMI recovery time | +0.021 (+0.015, n.s.) | +0.019 (+0.009 [0.000, 0.016]) | +0.020 (+0.013 [0.007, 0.018]) | +0.020 (+0.008 [0.003, 0.012]) |
+| Lidar mortality fraction | +0.014 [−0.001, 0.028] (−0.004, n.s.) | +0.028 (−0.003, n.s.) | +0.042 (+0.021 [0.007, 0.037]) | – |
+
+Mortality uses fewer cells: 6,866 / 3,619 / 5,294.
 
 - **Recovery survives every lidar control, at both AOIs.** The residual-
-  trait gain is +0.025 to +0.048 for NDMI recovery and +0.031 to +0.058 for
+  trait gain is +0.024 to +0.049 for NDMI recovery and +0.028 to +0.046 for
   NIRv recovery. At `sierra_nf` (the first check outside NEON) it is
   smaller than at NEON but its CI is far from 0.
-- **Stress response also survives everywhere** (+0.021 to +0.028). §2 had
+- **Stress response also survives everywhere** (+0.018 to +0.031). §2 had
   not tested it against lidar.
 - **Resistance, resilience and recovery time** keep only small residual
-  gains (≤ +0.015, except LVIS resilience +0.030). They are distinguishable
+  gains (≤ +0.017, except LVIS resilience +0.026). They are distinguishable
   from 0 only with the large LVIS and ASO samples; against the NEON 2013
   trees they are not.
 - **Mortality:** with the tree-level NEON structure or LVIS the residual
-  gain is 0, as in §2.
-- Lidar structure itself adds +0.02 to +0.09 over the wall-to-wall S for
-  every Landsat target.
+  gain is 0, as in §2. With the corrected cohort, even the full trait gain
+  over the NEON 2013 trees is no longer distinguishable from 0 (+0.014
+  [−0.001, 0.028]; it was +0.025 [0.013, 0.038]).
+- Lidar structure itself adds +0.01 to +0.09 over the wall-to-wall S for
+  every Landsat target; stress response gains least on the NEON tree and
+  LVIS cells (+0.007 and +0.012).
 
 ### 6. Is the recovery gain the traits themselves? (`hls_results/recovery_ablation/`)
 
 `proto_response_traits.py --ablation`: gain of trait subsets over Env+S (and
 over Env+S+NEON 2013 trees), on cell subsets that exclude likely artifacts,
-for several recovery definitions. 90 m, 95% CIs.
+for several recovery definitions. 90 m, 95% CIs. The lidar-tree rows use the
+corrected cohort gridding of §41 (6,866 cells; 7,040 before).
 
 | NDMI recovery, gain over | Full T | T without QC and SD bands | N + LMA only | Green-fraction QC only |
 |---|---|---|---|---|
-| Env+S, NEON (44,079 cells) | +0.065 | +0.057 | +0.026 [0.021, 0.031] | +0.009 |
-| Env+S, `sierra_nf` (58,676) | +0.089 | +0.081 | +0.050 [0.044, 0.056] | +0.014 |
-| Env+S+NEON 2013 trees (7,040) | +0.064 | +0.057 | **+0.045 [0.030, 0.061]** | +0.027 |
+| Env+S, NEON (44,079 cells) | +0.057 | +0.051 | +0.023 [0.018, 0.028] | +0.006 |
+| Env+S, `sierra_nf` (58,676) | +0.087 | +0.081 | +0.050 [0.045, 0.057] | +0.013 |
+| Env+S+NEON 2013 trees (6,866) | +0.069 | +0.063 | **+0.042 [0.028, 0.058]** | +0.028 |
 
 - **The QC and SD bands are not the source.** Without them the gain drops
-  by 0.007–0.008. The green-fraction QC alone adds ≤ 0.014 over Env+S.
-- **N and LMA alone carry much of it**: 40–56% of the full gain over Env+S,
-  and 70% of it over NEON lidar structure.
+  by 0.006. The green-fraction QC alone adds ≤ 0.013 over Env+S.
+- **N and LMA alone carry much of it**: 40–57% of the full gain over Env+S,
+  and 61% of it over NEON lidar structure.
 - **Dead or grey canopy is not the source.** The gain is unchanged in
-  green-dominated cells (2013 QC above its lower quartile: NEON +0.063,
-  `sierra_nf` +0.089). It is +0.079 [0.031, 0.124] in the 1,187 NEON cells
-  with no lidar-dead trees in 2013 (N + LMA over lidar there: +0.058).
+  green-dominated cells (2013 QC above its lower quartile: NEON +0.058,
+  `sierra_nf` +0.088). It is +0.096 [0.043, 0.141] in the 1,187 NEON cells
+  with no lidar-dead trees in 2013 (N + LMA over lidar there, 1,065 cells:
+  +0.047 [0.011, 0.083]).
 - **Retrieval artifacts are not the source.** Dropping the cells whose N or
   chlorophyll rose after 2015 (top quintile of mean(2016–17) − 2015) keeps
-  +0.052 (NEON) and +0.081 (`sierra_nf`).
+  +0.051 (NEON) and +0.078 (`sierra_nf`).
 - **The definition of recovery does not matter.** Post window 2017–18
-  instead of 2017–19: NEON +0.063, `sierra_nf` +0.072. Recovery from
-  2015–16 only: +0.063 / +0.087. The gains for recovery time (+0.036 to
-  +0.047) and NIRv recovery are smaller.
+  instead of 2017–19: NEON +0.055, `sierra_nf` +0.072. Recovery from
+  2015–16 only: +0.059 / +0.090. The gains for recovery time (+0.034 to
+  +0.040) and NIRv recovery (+0.037 / +0.069) are smaller.
 
 ### 7. Stability of slow traits, 2013 vs 2018 (`hls_results/trait_stability/`)
 
@@ -546,12 +593,14 @@ models trained on the first drought.
 ### 8. Replication in the Tahoe box (`stanislaus`; `hls_results/response{,_traits}_stanislaus/`)
 
 Cycle-1 responses only (2008–2019), with the same masks and models. There is
-no canopy water (W) or lidar here yet. The Tahoe 2013 mosaic (June 4) is not
-cross-year calibrated.
+no lidar here, and no trait-dynamics table is read (the rerun points
+`--dynamics-dir` at an empty folder, as in the original run). The Tahoe 2013
+mosaic (June 4) is not cross-year calibrated. The numbers below use the GEV
+SPEI (§54).
 - **Masks:** FACTS harvest covers 4.1% of forest (NEON 7.5%); 90% of forest
   is undisturbed through 2019. That leaves 56,275 cells at 90 m.
 - **Env+S explains less** (90 m): NDMI resistance 0.35, recovery 0.29,
-  resilience 0.30; NIRv 0.33–0.44. The drought signal is smaller relative
+  resilience 0.30; NIRv 0.34–0.44. The drought signal is smaller relative
   to noise: resistance SD is 1.6× the placebo SD (0.026 vs 0.017), against
   1.9× at NEON (0.044 vs 0.023) and 2.0× at `sierra_nf` (0.030 vs 0.015).
 
@@ -559,19 +608,31 @@ cross-year calibrated.
 
 | Target | +T | +Tres |
 |---|---|---|
-| NDMI resistance | **+0.068** [0.054, 0.082] | +0.054 [0.039, 0.070] |
-| NDMI recovery | +0.040 [0.025, 0.056] | +0.022 [0.008, 0.037] |
-| NDMI resilience | +0.029 [0.019, 0.039] | +0.020 [0.010, 0.030] |
-| NIRv resistance | +0.068 | +0.046 |
-| NIRv recovery | +0.054 | +0.031 |
+| NDMI resistance | **+0.071** [0.056, 0.086] | +0.057 [0.040, 0.074] |
+| NDMI recovery | +0.040 [0.026, 0.054] | +0.025 [0.011, 0.040] |
+| NDMI resilience | +0.027 [0.018, 0.037] | +0.012 [0.000, 0.023] |
+| NDMI stress response | +0.036 [0.023, 0.051] | +0.022 [0.010, 0.036] |
+| NIRv resistance | +0.068 | +0.048 |
+| NIRv recovery | +0.054 | +0.035 |
 
 - **The largest gain here is resistance, not recovery.**
+- **The new SPEI moves these gains by ≤ 0.004, except two rows.**
+  - NDMI resilience Tres falls from +0.020 to +0.012; its CI now only just
+    excludes 0 (lower bound +0.00004).
+  - Stress response now uses all 56,275 cells (18,894 before, when SPEI4
+    was −inf in water year 2015 across most of the box). Env+S explains
+    0.27 of it instead of 0.09, and the residual-trait gain, which spanned
+    0 before (+0.030 [−0.001, 0.066]), is now +0.022 [0.010, 0.036].
+- **Canopy water now enters this table too.** The 2013/2014 Tahoe EWT
+  mosaics added in §14 are read from `wdts/`, independently of the dynamics
+  table, so the rerun also reports Env+S+W. Those rows match §14's
+  W-ladder.
 - **Directions only partly replicate.** Structural-carbon traits go with
   worse recovery, as in the Yosemite box:
   - residual cellulose ρ −0.12, lignin −0.11, fiber −0.08;
   - NEON and `sierra_nf`: −0.15 to −0.19.
 - **The nitrogen and LMA directions do not replicate.** Residual N is ρ
-  +0.02 and LMA +0.02 within strata (NEON and `sierra_nf`: N +0.19/+0.21,
+  +0.02 and LMA +0.02 within strata (NEON and `sierra_nf`: N +0.19/+0.22,
   LMA −0.17/−0.19).
 - The leaf-economics reading of the recovery gain therefore holds in the
   Yosemite box only. The structural-carbon reading holds in both boxes.
@@ -602,21 +663,21 @@ cells whose dominant group covers ≥ 50%.
 
 | Area | Variant | N | LMA | Lignin | Cellulose |
 |---|---|---|---|---|---|
-| NEON | 2013 `_v2` (baseline) | +0.19 [0.16, 0.21] | −0.17 [−0.20, −0.14] | −0.17 | −0.15 |
-| NEON | 2013 non-`_v2` | +0.17 [0.13, 0.20] | −0.15 [−0.18, −0.12] | −0.13 | −0.14 |
-| NEON | 2014 / 2015 traits | +0.17 / +0.17 | −0.16 / −0.15 | −0.17 / −0.18 | −0.16 / −0.19 |
-| NEON | per-line z-score | +0.18 | −0.17 | −0.18 | −0.16 |
-| `sierra_nf` | 2013 `_v2` (baseline) | +0.22 [0.20, 0.23] | −0.19 [−0.21, −0.17] | −0.19 | −0.16 |
-| `sierra_nf` | 2013 non-`_v2` | +0.20 [0.18, 0.21] | −0.18 [−0.20, −0.16] | −0.18 | −0.17 |
-| `sierra_nf` | 2014 / 2015 traits | +0.20 / +0.18 | −0.18 / −0.16 | −0.21 / −0.19 | −0.19 / −0.20 |
+| NEON | 2013 `_v2` (baseline) | +0.19 [0.17, 0.22] | −0.17 [−0.20, −0.14] | −0.17 | −0.15 |
+| NEON | 2013 non-`_v2` | +0.16 [0.13, 0.19] | −0.16 [−0.18, −0.13] | −0.14 | −0.14 |
+| NEON | 2014 / 2015 traits | +0.17 / +0.18 | −0.16 / −0.16 | −0.17 / −0.18 | −0.17 / −0.18 |
+| NEON | per-line z-score | +0.19 | −0.16 | −0.18 | −0.16 |
+| `sierra_nf` | 2013 `_v2` (baseline) | +0.22 [0.20, 0.24] | −0.19 [−0.21, −0.17] | −0.19 | −0.17 |
+| `sierra_nf` | 2013 non-`_v2` | +0.20 [0.18, 0.22] | −0.19 [−0.21, −0.16] | −0.19 | −0.17 |
+| `sierra_nf` | 2014 / 2015 traits | +0.19 / +0.18 | −0.18 / −0.15 | −0.21 / −0.19 | −0.20 / −0.20 |
 | `sierra_nf` | per-line z-score | +0.22 | −0.21 | −0.20 | −0.17 |
 | Tahoe | 2013 (baseline) | +0.03 [0.00, 0.05] | +0.02 [−0.01, 0.05] | −0.11 | −0.12 |
-| Tahoe | 2014 / 2015 traits | −0.02 / +0.02 | +0.08 / +0.04 | −0.09 / −0.12 | −0.12 / −0.15 |
+| Tahoe | 2014 / 2015 traits | −0.02 / +0.02 | +0.08 / +0.03 | −0.09 / −0.12 | −0.12 / −0.15 |
 | Tahoe | per-line z-score | +0.03 | +0.03 | −0.10 | −0.11 |
 
 **Calibration does not explain it.**
 - In the Yosemite box, the non-`_v2` mosaic of the same date keeps the
-  N/LMA directions: NEON N +0.17, LMA −0.15; `sierra_nf` +0.20, −0.18. So do
+  N/LMA directions: NEON N +0.16, LMA −0.16; `sierra_nf` +0.20, −0.19. So do
   the non-`_v2` 2014 mosaic and per-line z-scoring.
 - In the Tahoe box, three independent acquisitions (2013, 2014, 2015) and
   per-line z-scoring all give N and LMA near 0.
@@ -626,20 +687,20 @@ cells whose dominant group covers ≥ 50%.
 **Forest type does not explain it.**
 - In the Yosemite box, the direction holds in every group, and most
   strongly in red fir:
-  - NEON red fir: N +0.20 [0.16, 0.24], LMA −0.27 [−0.31, −0.23];
+  - NEON red fir: N +0.22 [0.18, 0.25], LMA −0.26 [−0.30, −0.23];
   - `sierra_nf` red fir: N +0.22, LMA −0.19;
-  - pine is the weakest group: NEON N +0.11, LMA −0.05; `sierra_nf` +0.17,
-    −0.14.
+  - pine is the weakest group: NEON N +0.11, LMA −0.06 [−0.12, −0.00];
+    `sierra_nf` +0.18, −0.15.
 - In the Tahoe box it appears only in the small pine group and in "other"
   (hardwood, shrub and riparian mixes):
-  - pine (1,687 cells): N +0.11 [0.02, 0.19], LMA −0.14 [−0.23, −0.03];
-    with 2015 traits +0.15 / −0.15;
+  - pine (1,687 cells): N +0.11 [0.01, 0.19], LMA −0.15 [−0.24, −0.04];
+    with 2015 traits +0.14 / −0.16;
   - mesic and red fir cells: N +0.01 to +0.02, LMA +0.03 to +0.04; with
-    2014 traits, red fir LMA is +0.10.
+    2014 traits, red fir LMA is +0.09.
 - So Tahoe fir stands behave differently from Yosemite-box fir stands, not
   fir from pine.
-- Forest-type fractions add ≤ +0.005 to Env+S. They leave the trait gain for
-  recovery unchanged: NEON +0.059 → +0.058; Tahoe +0.032 → +0.027.
+- Forest-type fractions add ≤ +0.007 to Env+S. They leave the trait gain for
+  recovery about unchanged: NEON +0.054 → +0.053; Tahoe +0.031 → +0.036.
 
 **Signal strength does not explain it.**
 - Adding noise to the Yosemite-box recovery so that its signal share matches
@@ -652,7 +713,7 @@ cells whose dominant group covers ≥ 50%.
 
 **Structural carbon replicates in every test.** Residual lignin, cellulose
 and fiber go with worse recovery in both boxes and with every mosaic.
-- Lignin does so in every forest-type subset (ρ −0.06 to −0.22).
+- Lignin does so in every forest-type subset (ρ −0.06 to −0.26).
 - Cellulose weakens only in NEON's "other" group (−0.05).
 
 **Reading.** The leaf-economics direction (high N, low LMA → better recovery)
@@ -701,15 +762,16 @@ pilot sites).
 
 | Target | Env+S R² (NEON / `sierra_nf`) | +T18 | +T18 beyond Leg | +T18 beyond T13 |
 |---|---|---|---|---|
-| NDMI resistance | 0.58 / 0.45 | +0.072 / +0.053 | +0.023 / +0.015 | +0.029 / +0.029 |
-| NDMI recovery | 0.60 / 0.49 | +0.065 / +0.105 | +0.035 / +0.019 | +0.005 (n.s.) / +0.018 |
-| NDMI resilience | 0.53 / 0.58 | +0.039 / +0.048 | +0.018 / +0.015 | +0.014 / +0.020 |
-| NIRv resistance | 0.63 / 0.45 | +0.107 / +0.130 | +0.021 / +0.033 | +0.045 / +0.087 |
-| NIRv recovery | 0.64 / 0.48 | +0.063 / +0.075 | +0.032 / +0.028 | +0.020 / +0.035 |
-| NIRv resilience | 0.66 / 0.53 | +0.095 / +0.123 | +0.017 / +0.041 | +0.055 / +0.080 |
+| NDMI resistance | 0.58 / 0.45 | +0.072 / +0.051 | +0.017 / +0.014 | +0.027 / +0.025 |
+| NDMI recovery | 0.59 / 0.49 | +0.070 / +0.105 | +0.034 / +0.020 | +0.008 / +0.018 |
+| NDMI resilience | 0.54 / 0.58 | +0.041 / +0.046 | +0.017 / +0.012 | +0.019 / +0.018 |
+| NIRv resistance | 0.63 / 0.46 | +0.106 / +0.123 | +0.020 / +0.033 | +0.045 / +0.083 |
+| NIRv recovery | 0.64 / 0.49 | +0.063 / +0.074 | +0.031 / +0.025 | +0.024 / +0.033 |
+| NIRv resilience | 0.67 / 0.54 | +0.091 / +0.120 | +0.017 / +0.038 | +0.052 / +0.079 |
 
-Every gain except the NEON recovery T18-over-T13 step has a 95% CI above 0.
-The cycle-1 legacy alone adds +0.06 to +0.15.
+Every gain in the table has a 95% CI above 0; the smallest is the NEON
+recovery T18-over-T13 step (+0.008, CI from +0.002). The cycle-1 legacy
+alone adds +0.06 to +0.15.
 
 **The trait directions of the first drought carry over.** Within-stratum ρ
 with cycle-2 NDMI recovery:
@@ -723,14 +785,14 @@ with cycle-2 NDMI recovery:
 **Across cycles.** A model is fitted on cycle 1 with Env+S+T13 and applied
 to cycle 2 with T18 swapped in (per-date z-scores).
 - The level still does not transfer: R² < 0 everywhere, as in §4.
-- At NEON, traits raise the rank skill for recovery: NDMI ρ 0.20 → 0.33;
-  NIRv ρ 0.41 → 0.52. The 2013 traits in the same slot give 0.24 and 0.46.
+- At NEON, traits raise the rank skill for recovery: NDMI ρ 0.14 → 0.29;
+  NIRv ρ 0.29 → 0.33. The 2013 traits in the same slot give 0.20 and 0.25.
 - At `sierra_nf` the environment-only transfer already ranks cells in
-  reverse (ρ −0.49 to −0.01, NDMI recovery ρ ≈ 0; why: §21). Traits do not rescue it: NDMI
-  recovery ρ 0.10.
+  reverse (ρ −0.50 to −0.03, NDMI recovery ρ ≈ 0; why: §21). Traits do not rescue it: NDMI
+  recovery ρ 0.06.
 - The resilience ranking reverses at both AOIs with or without traits.
 - Per-date percentile ranks instead of z-scores (`--rank`) give the same
-  results (NEON NDMI recovery ρ 0.335, `sierra_nf` 0.09). The tree models
+  results (NEON NDMI recovery ρ 0.295, `sierra_nf` 0.05). The tree models
   are invariant to monotone transforms within a date, so only the 2018 swap
   could differ, and it does not.
 
@@ -837,19 +899,29 @@ least one), against AVIRIS growing-season flight dates with public L2:
 
 | Target | +T | +W | +Tres |
 |---|---|---|---|
-| NDMI resistance | +0.068 | +0.094 [0.056, 0.140] | +0.054 |
-| NDMI resilience | +0.029 | +0.041 [0.024, 0.062] | +0.020 |
-| NDMI recovery | +0.040 | +0.014 [0.006, 0.023] | +0.022 |
-| NIRv resistance | +0.068 | +0.036 | +0.046 |
-| NIRv recovery | +0.054 | +0.018 | +0.031 |
+| NDMI resistance | +0.071 | +0.095 [0.057, 0.136] | +0.057 |
+| NDMI resilience | +0.027 | +0.042 [0.024, 0.067] | +0.012 |
+| NDMI recovery | +0.040 | +0.020 [0.014, 0.026] | +0.025 |
+| NDMI stress response | +0.036 | +0.017 [0.010, 0.024] | +0.022 |
+| NIRv resistance | +0.068 | +0.039 | +0.048 |
+| NIRv recovery | +0.054 | +0.018 | +0.035 |
 
 - W is EWT for June 2013 and June 2014, and June 2014 is inside the drought
   window. So the large W gain for resistance is partly the response
   measured directly. For recovery, W adds little, as in the Yosemite box.
+- With the GEV SPEI (§54) the W gains move by ≤ 0.006 (recovery +0.014 →
+  +0.020). Stress response now uses all 56,275 cells; on the 18,894 cells
+  left under the old SPEI, W added nothing to it (−0.002 [−0.014, 0.012]),
+  and now it adds +0.017. Beyond the traits, W adds nothing to recovery
+  (+0.003 [−0.003, 0.008]) or stress response (+0.003, n.s.).
+- The trajectory and the EWT–Landsat ρ above do not depend on SPEI and
+  are unchanged.
 
 ### 15. Structure from spectra, and models without lidar (`hls_results/structure_from_spectra/`)
 
-`proto_structure_from_spectra.py`, on each lidar source's cells.
+`proto_structure_from_spectra.py`, on each lidar source's cells (ASO 29,004
+and LVIS 21,826 at NEON, ASO 48,731 at `sierra_nf`, and the 6,866 cells of
+the corrected 2013 lidar-tree cohort of §41).
 
 **1. How well is lidar structure predicted?** Out-of-fold boosting with
 1 km blocks, Spearman ρ:
@@ -859,34 +931,39 @@ least one), against AVIRIS growing-season flight dates with public L2:
 | NEON, ASO | canopy height (rh98) | 0.67 | 0.82 | 0.80 | 0.86 |
 | NEON, ASO | cover > 5 m | 0.62 | 0.77 | 0.81 | 0.84 |
 | NEON, LVIS 2008 | RH100 | 0.59 | 0.78 | 0.76 | 0.83 |
-| NEON, 2013 trees | height p90 | 0.56 | 0.68 | 0.77 | 0.79 |
-| NEON, 2013 trees | tree count | 0.25 | 0.48 | 0.62 | 0.65 |
+| NEON, 2013 trees | height p90 | 0.57 | 0.68 | 0.77 | 0.79 |
+| NEON, 2013 trees | tree count | 0.26 | 0.50 | 0.64 | 0.67 |
 | `sierra_nf`, ASO | canopy height (rh98) | 0.66 | 0.75 | 0.79 | 0.83 |
 | `sierra_nf`, ASO | cover > 5 m | 0.63 | 0.78 | 0.85 | 0.87 |
 
 - The spectra, on their own or combined, reach ρ 0.79–0.88 for height and
   cover. That approaches lidar-to-lidar agreement (0.83–0.94).
-- GLAD alone reaches 0.56–0.71.
-- Tree count is the hardest metric (0.65).
+- GLAD alone reaches 0.57–0.71.
+- Tree count is the hardest metric (0.67).
+- This part uses no SPEI. Only the 2013-tree rows moved (by ≤ 0.03), with
+  the corrected cohort.
 
 **2. Models with no lidar.** Ŝ is the out-of-fold prediction of the source's
 structure metrics from both input sets.
 
 | Area, source | Target | Env+S | Env+S+T | Env+S+Ŝ+T | Env+S+L+T (reference) | Skill kept |
 |---|---|---|---|---|---|---|
-| NEON, ASO | NDMI recovery | 0.506 | 0.605 | 0.612 | 0.648 | 0.94 |
-| NEON, LVIS | NDMI recovery | 0.498 | 0.614 | 0.622 | 0.648 | 0.96 |
-| NEON, 2013 trees | NDMI recovery | 0.466 | 0.568 | 0.569 | 0.590 | 0.96 |
-| `sierra_nf`, ASO | NDMI recovery | 0.518 | 0.605 | 0.606 | 0.643 | 0.94 |
+| NEON, ASO | NDMI recovery | 0.524 | 0.612 | 0.619 | 0.654 | 0.95 |
+| NEON, LVIS | NDMI recovery | 0.517 | 0.623 | 0.631 | 0.659 | 0.96 |
+| NEON, 2013 trees | NDMI recovery | 0.492 | 0.591 | 0.597 | 0.616 | 0.97 |
+| `sierra_nf`, ASO | NDMI recovery | 0.524 | 0.608 | 0.610 | 0.648 | 0.94 |
 
 - Over all five targets and four source/area pairs, models with no lidar
-  keep 0.92–1.00 of the lidar-reference R². The loss is −0.050 to +0.002
-  R², and its CI excludes 0 for most targets.
-- Ŝ adds almost nothing once T is in the model (+0.002 median, ≤ +0.009).
-  Real lidar adds +0.004 to +0.055 (median +0.028).
-- So the structure the spectra recover is already carried by T. What lidar
-  adds is information that neither the spectra nor the wall-to-wall layers
-  hold.
+  keep 0.93–1.02 of the lidar-reference R². The difference is −0.047 to
+  +0.010 R², and its CI excludes 0 for 18 of the 20.
+- One of those 18 is positive: over the NEON 2013 trees, stress response
+  without lidar beats the lidar reference (+0.010 [0.002, 0.018]). The
+  other 17 are losses.
+- Ŝ adds little once T is in the model (+0.005 median, ≤ +0.011).
+  Real lidar adds +0.000 to +0.053 (median +0.030).
+- So the structure the spectra recover is mostly already carried by T. What
+  lidar adds is information that neither the spectra nor the wall-to-wall
+  layers hold.
 - Ŝ comes from the same spectra as T. This measures what a model without
   lidar can do. It does not show that traits carry information beyond
   structure; that is §5.
@@ -905,11 +982,11 @@ brackets):
 
 | Area, base | Tmean | D alone | D beyond Tmean |
 |---|---|---|---|
-| NEON, Env+S | +0.059 / +0.051 | +0.016 / +0.015 | +0.005 / +0.006 [+0.005 to +0.008] |
-| NEON, Env+S+L (LVIS) | +0.068 / +0.044 | +0.020 / +0.010 | +0.007 / +0.003 [+0.003 to +0.011] |
-| NEON, Env+S+L (ASO) | +0.050 / +0.025 | +0.014 / +0.005 | +0.006 / +0.002 [+0.001 to +0.016] |
-| `sierra_nf`, Env+S | +0.086 / +0.050 | +0.032 / +0.016 | +0.003 / +0.002 [+0.002 to +0.007] |
-| `sierra_nf`, Env+S+L (ASO) | +0.034 / +0.018 | +0.015 / +0.008 | +0.005 / +0.001 [+0.001 to +0.005] |
+| NEON, Env+S | +0.054 / +0.047 | +0.014 / +0.012 | +0.004 / +0.004 [+0.004 to +0.006] |
+| NEON, Env+S+L (LVIS) | +0.065 / +0.042 | +0.018 / +0.008 | +0.004 / +0.001 [+0.001 to +0.004] |
+| NEON, Env+S+L (ASO) | +0.050 / +0.022 | +0.014 / +0.003 | +0.002 / +0.000 [+0.000 to +0.006] |
+| `sierra_nf`, Env+S | +0.085 / +0.050 | +0.032 / +0.014 | +0.002 / +0.001 [+0.001 to +0.009] |
+| `sierra_nf`, Env+S+L (ASO) | +0.034 / +0.018 | +0.014 / +0.007 | +0.003 / +0.002 [+0.001 to +0.005] |
 
 **Directions** (within-stratum ρ with NDMI recovery, NEON / `sierra_nf`):
 - Spatial diversity goes with **better** recovery:
@@ -921,9 +998,11 @@ brackets):
   likely to track canopy condition.
 
 **Reading.**
-- Diversity carries some information on its own (up to +0.036 for NIRv
-  recovery over LVIS).
-- Beyond mean traits it adds ≤ +0.016, and usually ≤ +0.008. Mixed stands
+- Diversity carries some information on its own (up to +0.032 for NDMI
+  recovery at `sierra_nf`). The NEON NIRv-recovery gains that were largest
+  under the earlier SPEI shrink: D alone over LVIS +0.036 → +0.014, over
+  ASO +0.027 → +0.012, and D beyond Tmean over ASO +0.016 → +0.006.
+- Beyond mean traits it adds ≤ +0.009, and usually ≤ +0.006. Mixed stands
   recover slightly better, but diversity is a small refinement, not a
   separate driver.
 
@@ -941,26 +1020,32 @@ brackets):
 
 | Area | Target | B0 | Env+S | Env+S+B0 | +T | +Tres |
 |---|---|---|---|---|---|---|
-| NEON | NDMI recovery | 0.44 | 0.68 | 0.69 | +0.060 [0.051, 0.068] | +0.044 [0.036, 0.051] |
-| `sierra_nf` | NDMI recovery | 0.27 | 0.53 | 0.53 | +0.090 [0.082, 0.098] | +0.072 [0.065, 0.079] |
-| Tahoe | NDMI recovery | 0.15 | 0.29 | 0.31 | +0.035 [0.020, 0.049] | +0.019 [0.009, 0.031] |
-| NEON | NDMI resistance | 0.59 | 0.73 | 0.75 | +0.017 | +0.011 |
-| `sierra_nf` | NDMI resistance | 0.25 | 0.55 | 0.58 | +0.042 | +0.033 |
-| Tahoe | NDMI resistance | 0.16 | 0.35 | 0.37 | +0.066 | +0.060 |
-| NEON | NDMI resilience | 0.32 | 0.63 | 0.65 | +0.054 | +0.039 |
-| `sierra_nf` | NDMI resilience | 0.26 | 0.60 | 0.61 | +0.053 | +0.042 |
-| NEON | stress response | 0.60 | 0.71 | 0.73 | +0.015 | +0.008 |
-| `sierra_nf` | stress response | 0.35 | 0.49 | 0.51 | +0.051 | +0.039 |
-| NEON | NIRv recovery | 0.63 | 0.69 | 0.73 | +0.035 | +0.025 |
-| `sierra_nf` | NIRv recovery | 0.32 | 0.46 | 0.47 | +0.073 | +0.061 |
+| NEON | NDMI recovery | 0.44 | 0.69 | 0.69 | +0.055 [0.047, 0.064] | +0.040 [0.033, 0.048] |
+| `sierra_nf` | NDMI recovery | 0.27 | 0.53 | 0.54 | +0.087 [0.080, 0.095] | +0.071 [0.064, 0.078] |
+| Tahoe | NDMI recovery | 0.15 | 0.29 | 0.31 | +0.031 [0.018, 0.045] | +0.021 [0.008, 0.034] |
+| NEON | NDMI resistance | 0.59 | 0.73 | 0.75 | +0.018 | +0.011 |
+| `sierra_nf` | NDMI resistance | 0.25 | 0.56 | 0.58 | +0.041 | +0.033 |
+| Tahoe | NDMI resistance | 0.16 | 0.35 | 0.37 | +0.064 | +0.055 |
+| NEON | NDMI resilience | 0.32 | 0.65 | 0.65 | +0.050 | +0.036 |
+| `sierra_nf` | NDMI resilience | 0.26 | 0.61 | 0.61 | +0.051 | +0.042 |
+| NEON | stress response | 0.61 | 0.71 | 0.73 | +0.021 | +0.013 |
+| `sierra_nf` | stress response | 0.28 | 0.44 | 0.46 | +0.062 | +0.048 |
+| Tahoe | stress response | 0.13 | 0.27 | 0.29 | +0.027 [0.017, 0.039] | +0.016 [0.005, 0.026] |
+| NEON | NIRv recovery | 0.63 | 0.72 | 0.74 | +0.032 | +0.020 |
+| `sierra_nf` | NIRv recovery | 0.32 | 0.46 | 0.47 | +0.070 | +0.057 |
+
+Stress response now uses every cell (44,079 / 58,676 / 56,275). Under the
+old gamma SPEI it lost the cells where SPEI4 was −inf, most of them in the
+Tahoe box (36,646 / 55,511 / 18,894 cells).
 
 **Reading.**
 - The neighbourhood alone is a strong baseline at NEON (B0 R² 0.32–0.71),
-  weaker elsewhere (0.02–0.37).
+  weaker elsewhere (0.08–0.37).
 - Once Env+S is in the model, it adds only +0.00 to +0.04.
 - Trait and residual-trait gains over Env+S+B0 are close to the gains over
-  Env+S. Their CIs exclude 0 for every Landsat response except Tahoe
-  stress response.
+  Env+S. Their CIs exclude 0 for every Landsat response. That now includes
+  Tahoe stress response, which was the one exception on the 18,894 cells
+  left by the gamma SPEI (+0.021 [−0.005, 0.050]).
 - So the trait signal is not spatial autocorrelation of the response
   passing through the traits.
 
@@ -973,9 +1058,10 @@ brackets):
   own emulator: PLSR from log reflectance to the 2403 2013 trait map, fitted
   and applied out of fold over 1 km blocks.
 - The simulated files have no SD or QC bands, so the reference for gains is
-  the native configuration. It reproduces the real-map results: +0.063 for
-  NDMI recovery over Env+S (real maps +0.065); +0.049 for Tres over LVIS
-  (real +0.048).
+  the native configuration. It reproduces the real-map results: +0.056 for
+  NDMI recovery over Env+S (real maps +0.057, §2); +0.047 for Tres over
+  LVIS (real +0.044, §5). All gains below use the GEV SPEI (§54); the
+  emulator itself does not depend on SPEI.
 
 **Configurations:**
 - **native:** AVIRIS-C bands, 30 m.
@@ -1003,25 +1089,31 @@ lignin.
 
 | Target | Gain | native | emit | sbg_hi | sbg_lo | oli |
 |---|---|---|---|---|---|---|
-| NDMI recovery | T over Env+S | +0.063 | +0.051 | +0.052 | +0.060 | +0.044 |
-| NDMI recovery | Tres over Env+S+L (ASO) | +0.039 | +0.033 | +0.037 | +0.038 | +0.025 |
-| NDMI recovery | Tres over Env+S+L (LVIS) | +0.049 | +0.042 | +0.047 | +0.050 | +0.039 |
-| NIRv recovery | Tres over Env+S+L (ASO / LVIS) | +0.041 / +0.054 | +0.048 / +0.056 | +0.047 / +0.052 | +0.046 / +0.053 | +0.042 / +0.054 |
-| Stress response | Tres over Env+S+L (ASO / LVIS) | +0.020 / +0.022 | +0.025 / +0.030 | +0.024 / +0.028 | +0.022 / +0.029 | +0.019 / +0.022 |
-| NDMI resistance | Tres over Env+S+L (ASO / LVIS) | +0.011 / +0.016 | +0.009 / +0.013 | +0.008 / +0.012 | +0.010 / +0.014 | +0.003 / +0.013 |
+| NDMI recovery | T over Env+S | +0.056 | +0.045 | +0.048 | +0.054 | +0.039 |
+| NDMI recovery | Tres over Env+S+L (ASO) | +0.035 | +0.031 | +0.035 | +0.037 | +0.025 |
+| NDMI recovery | Tres over Env+S+L (LVIS) | +0.047 | +0.036 | +0.044 | +0.049 | +0.034 |
+| NIRv recovery | Tres over Env+S+L (ASO / LVIS) | +0.031 / +0.037 | +0.031 / +0.035 | +0.028 / +0.034 | +0.032 / +0.037 | +0.023 / +0.028 |
+| Stress response | Tres over Env+S+L (ASO / LVIS) | +0.024 / +0.027 | +0.030 / +0.031 | +0.034 / +0.031 | +0.030 / +0.030 | +0.027 / +0.027 |
+| NDMI resistance | Tres over Env+S+L (ASO / LVIS) | +0.009 / +0.018 | +0.008 / +0.017 | +0.008 / +0.016 | +0.010 / +0.018 | +0.005 / +0.015 |
 
-All entries have 95% CIs above 0 except Landsat-band resistance over ASO.
+Cells: 44,079 for T over Env+S, 29,004 (ASO) and 21,826 (LVIS) over lidar.
+Stress response now uses all of them (22,579 / 17,601 under the old SPEI).
+All entries have 95% CIs above 0. Landsat-band resistance over ASO, which
+spanned 0 before, now only just excludes it (+0.005 [0.000, 0.012]).
 
 **Reading.**
 - **Spaceborne-like sampling keeps most of the recovery signal.** Of the
   native NDMI-recovery gain beyond lidar, the EMIT-like configuration keeps
-  85–86% and the 30 m configurations 95–102%. Stress-response gains are
-  unchanged or slightly larger.
-- **Landsat bands keep much of it too.** Trait proxies emulated from the
-  seven OLI bands keep 64–80% of the NDMI-recovery gain over lidar, and
-  nearly all of the NIRv-recovery and stress-response gains.
-- Full spectra beat Landsat bands for NDMI recovery (ASO +0.033 to +0.038
-  against +0.025; LVIS +0.042 to +0.050 against +0.039), but the CIs
+  76–89% and the 30 m configurations 94–107%. Stress-response gains are
+  unchanged or larger.
+- **Landsat bands keep much of it too, but less than before for NIRv.**
+  Trait proxies emulated from the seven OLI bands keep 71–72% of the
+  NDMI-recovery gain over lidar, 76–77% of the NIRv-recovery gain and all
+  of the stress-response gain. Under the old SPEI they kept nearly all of
+  the NIRv-recovery gain; with the new SPEI the native NIRv gains fall
+  (ASO +0.041 → +0.031, LVIS +0.054 → +0.037) and the OLI ones fall more.
+- Full spectra beat Landsat bands for NDMI recovery (ASO +0.031 to +0.037
+  against +0.025; LVIS +0.036 to +0.049 against +0.034), but the CIs
   overlap. Much of the recovery-relevant information in a single June scene
   is broadband.
 - **Caveats:**
@@ -1042,40 +1134,48 @@ All entries have 95% CIs above 0 except Landsat-band resistance over ASO.
 - The 30 m ladders are fitted on a 200,000-cell sample. The 30 m lidar
   checks use every covered cell (215,000–495,000).
 - The NEON 2013 tree source exists at 90 m only.
+- All numbers use the GEV SPEI (§54). Stress response now uses every cell
+  at every scale; under the old SPEI it lost 4–21% of them.
 
 **Trait gains over Env+S** (30 / 90 / 270 m):
 
 | Area | Target | Env+S R² | +T | +Tres |
 |---|---|---|---|---|
-| NEON | NDMI recovery | 0.61 / 0.68 / 0.77 | +0.050 / +0.065 / +0.065 | +0.041 / +0.046 / +0.037 |
-| NEON | NDMI resilience | 0.58 / 0.63 / 0.70 | +0.034 / +0.059 / +0.070 | +0.028 / +0.042 / +0.042 |
-| NEON | NDMI resistance | 0.66 / 0.73 / 0.80 | +0.023 / +0.024 / +0.027 | +0.018 / +0.018 / +0.007 |
-| NEON | stress response | 0.64 / 0.71 / 0.80 | +0.021 / +0.022 / +0.022 | +0.018 / +0.014 / +0.006 |
-| NEON | NIRv recovery | 0.64 / 0.69 / 0.76 | +0.043 / +0.046 / +0.055 | +0.034 / +0.033 / +0.036 |
-| `sierra_nf` | NDMI recovery | 0.44 / 0.53 / 0.64 | +0.068 / +0.089 / +0.073 | +0.059 / +0.070 / +0.054 |
-| `sierra_nf` | NDMI resilience | 0.54 / 0.60 / 0.69 | +0.037 / +0.052 / +0.042 | +0.031 / +0.042 / +0.023 |
-| `sierra_nf` | NDMI resistance | 0.48 / 0.55 / 0.61 | +0.046 / +0.044 / +0.044 | +0.038 / +0.033 / +0.023 |
-| `sierra_nf` | stress response | 0.41 / 0.49 / 0.60 | +0.044 / +0.055 / +0.065 | +0.037 / +0.042 / +0.037 |
-| `sierra_nf` | NIRv recovery | 0.38 / 0.46 / 0.56 | +0.054 / +0.073 / +0.078 | +0.048 / +0.060 / +0.060 |
+| NEON | NDMI recovery | 0.62 / 0.69 / 0.79 | +0.049 / +0.057 / +0.055 | +0.039 / +0.039 / +0.032 |
+| NEON | NDMI resilience | 0.59 / 0.65 / 0.72 | +0.032 / +0.052 / +0.055 | +0.027 / +0.037 / +0.026 |
+| NEON | NDMI resistance | 0.67 / 0.73 / 0.81 | +0.022 / +0.020 / +0.021 | +0.017 / +0.013 / +0.008 |
+| NEON | stress response | 0.64 / 0.71 / 0.80 | +0.028 / +0.021 / +0.024 | +0.023 / +0.014 / +0.011 |
+| NEON | NIRv recovery | 0.66 / 0.72 / 0.79 | +0.033 / +0.037 / +0.040 | +0.023 / +0.024 / +0.016 |
+| `sierra_nf` | NDMI recovery | 0.45 / 0.53 / 0.65 | +0.066 / +0.087 / +0.073 | +0.059 / +0.070 / +0.051 |
+| `sierra_nf` | NDMI resilience | 0.54 / 0.61 / 0.69 | +0.037 / +0.051 / +0.043 | +0.032 / +0.042 / +0.028 |
+| `sierra_nf` | NDMI resistance | 0.48 / 0.56 / 0.62 | +0.046 / +0.041 / +0.039 | +0.040 / +0.031 / +0.025 |
+| `sierra_nf` | stress response | 0.36 / 0.44 / 0.55 | +0.055 / +0.065 / +0.078 | +0.048 / +0.051 / +0.045 |
+| `sierra_nf` | NIRv recovery | 0.38 / 0.46 / 0.56 | +0.054 / +0.069 / +0.075 | +0.049 / +0.059 / +0.056 |
 
 **Residual traits over Env+S+L** (30 / 90 / 270 m; 95% CI at 270 m):
 
 | Area, source | NDMI recovery | NIRv recovery | Stress response | NDMI resistance |
 |---|---|---|---|---|
-| NEON, ASO | +0.040 / +0.038 / +0.030 [0.014, 0.046] | +0.045 / +0.044 / +0.063 | +0.030 / +0.024 / +0.010 (n.s.) | +0.019 / +0.010 / +0.005 (n.s.) |
-| NEON, LVIS | +0.045 / +0.048 / +0.030 [0.010, 0.051] | +0.052 / +0.058 / +0.074 | +0.026 / +0.022 / −0.001 (n.s.) | +0.024 / +0.013 / +0.009 (n.s.) |
-| `sierra_nf`, ASO | +0.030 / +0.025 / +0.024 [0.015, 0.033] | +0.030 / +0.031 / +0.031 | +0.022 / +0.021 / +0.012 | +0.023 / +0.012 / −0.000 (n.s.) |
+| NEON, ASO | +0.038 / +0.034 / +0.025 [0.010, 0.039] | +0.034 / +0.028 / +0.018 [−0.002, 0.038] | +0.035 / +0.027 / +0.015 (n.s.) | +0.019 / +0.009 / +0.003 (n.s.) |
+| NEON, LVIS | +0.040 / +0.044 / +0.026 [0.008, 0.046] | +0.030 / +0.033 / +0.036 [0.015, 0.060] | +0.038 / +0.030 / +0.010 (n.s.) | +0.025 / +0.017 / +0.006 (n.s.) |
+| `sierra_nf`, ASO | +0.031 / +0.024 / +0.025 [0.016, 0.034] | +0.030 / +0.029 / +0.030 [0.018, 0.042] | +0.033 / +0.031 / +0.023 [0.011, 0.036] | +0.023 / +0.013 / −0.000 (n.s.) |
 
 **Reading.**
-- **The recovery result does not depend on the 90 m grid.** Trait and
-  residual-trait gains for NDMI and NIRv recovery are of the same size at
-  30, 90 and 270 m, and survive lidar structure at every scale.
+- **The NDMI recovery result does not depend on the 90 m grid.** Trait and
+  residual-trait gains for NDMI recovery are of the same size at 30, 90
+  and 270 m, and survive lidar structure at every scale.
+- **NIRv recovery holds at 30 and 90 m everywhere, but at 270 m over ASO at
+  NEON it no longer clears 0** (+0.018 [−0.002, 0.038]; it was +0.063
+  under the old SPEI). With the new SPEI the NEON NIRv-recovery gains are
+  smaller at every scale (+0.016 to +0.024 for Tres over Env+S, against
+  +0.033 to +0.036 before); at `sierra_nf` they barely move.
 - At 30 m the gains over Env+S are a little smaller (more pixel noise in
-  both traits and responses).
+  both traits and responses), except NEON stress response, which is
+  largest at 30 m.
 - Stress response and resistance keep their residual gains over lidar at
   30 and 90 m. At 270 m, with only 2,300–5,200 cells, resistance loses them
-  everywhere and stress response at NEON. `sierra_nf` keeps +0.012 [0.003,
-  0.021].
+  everywhere and stress response at NEON. `sierra_nf` keeps stress response
+  (+0.023 [0.011, 0.036]; it was +0.012 [0.003, 0.021]).
 
 ### 20. Do full spectra add to multispectral bands? A paired test with real Landsat (`hls_results/spaceborne_paired/`)
 
@@ -1105,6 +1205,9 @@ scene itself. This section closes both gaps.
     block (`--raw-block`), with no airborne training at all.
 - Runs restricted to NDMI and NIRv recovery and stress response reproduce
   the §18 gains exactly.
+- Stress response now uses every cell of each lidar run (29,004 NEON ASO,
+  21,826 NEON LVIS, 48,731 `sierra_nf` ASO; it was 22,579 / 17,601 /
+  45,957 when the gamma SPEI4 left cells without a value).
 
 **Emulator out-of-fold R² against the 2403 maps, `sierra_nf` (NEON in
 §18):**
@@ -1123,46 +1226,60 @@ simulated OLI bands do.
 
 | Configuration | NEON, ASO | NEON, LVIS | `sierra_nf`, ASO | NEON, over Env+S | `sierra_nf`, over Env+S |
 |---|---|---|---|---|---|
-| native | +0.039 | +0.049 | +0.023 | +0.063 | +0.086 |
-| emit | +0.033 | +0.042 | +0.017 | +0.051 | +0.068 |
-| sbg_hi | +0.037 | +0.047 | +0.019 | +0.052 | +0.070 |
-| sbg_lo | +0.038 | +0.050 | +0.021 | +0.060 | +0.080 |
-| oli (simulated) | +0.025 | +0.039 | +0.013 | +0.044 | +0.063 |
-| **l8** (real Landsat, emulated) | +0.035 | +0.046 | **+0.027** | +0.054 | +0.083 |
-| **l8raw** (real Landsat, no emulator) | +0.029 | +0.041 | +0.023 | +0.046 | +0.060 |
+| native | +0.035 | +0.047 | +0.025 | +0.056 | +0.085 |
+| emit | +0.031 | +0.036 | +0.017 | +0.045 | +0.068 |
+| sbg_hi | +0.035 | +0.044 | +0.020 | +0.048 | +0.070 |
+| sbg_lo | +0.037 | +0.049 | +0.022 | +0.054 | +0.078 |
+| oli (simulated) | +0.025 | +0.034 | +0.015 | +0.039 | +0.063 |
+| **l8** (real Landsat, emulated) | +0.035 | +0.045 | **+0.027** | +0.049 | +0.082 |
+| **l8raw** (real Landsat, no emulator) | +0.030 | +0.041 | +0.023 | +0.042 | +0.060 |
 
 **Paired differences, NDMI recovery** (95% CI over 1 km blocks):
 
 | Difference | NEON, ASO | NEON, LVIS | `sierra_nf`, ASO | NEON, over Env+S | `sierra_nf`, over Env+S |
 |---|---|---|---|---|---|
-| native − oli | **+0.014** [0.008, 0.020] | **+0.010** [0.002, 0.019] | **+0.010** [0.007, 0.014] | **+0.019** [0.014, 0.024] | **+0.023** [0.019, 0.027] |
-| emit − oli | **+0.009** [0.003, 0.015] | +0.003 [−0.003, 0.010] | **+0.004** [0.001, 0.007] | **+0.007** [0.003, 0.011] | **+0.005** [0.000, 0.009] |
-| sbg_lo − oli | **+0.014** [0.008, 0.020] | **+0.012** [0.005, 0.020] | **+0.008** [0.005, 0.011] | **+0.016** [0.011, 0.021] | **+0.017** [0.013, 0.021] |
-| native − l8 | +0.004 [−0.004, 0.011] | +0.002 [−0.006, 0.010] | −0.004 [−0.007, 0.000] | **+0.009** [0.003, 0.016] | +0.003 [−0.002, 0.008] |
-| emit − l8 | −0.002 [−0.008, 0.004] | −0.005 [−0.012, 0.003] | **−0.010** [−0.013, −0.007] | −0.003 [−0.008, 0.003] | **−0.015** [−0.021, −0.010] |
-| sbg_lo − l8 | +0.003 [−0.004, 0.010] | +0.004 [−0.005, 0.013] | **−0.006** [−0.010, −0.002] | +0.006 [−0.000, 0.013] | −0.003 [−0.008, 0.002] |
-| native − l8raw | **+0.010** [0.003, 0.018] | +0.008 [−0.001, 0.017] | +0.000 [−0.004, 0.004] | **+0.018** [0.011, 0.025] | **+0.026** [0.020, 0.033] |
+| native − oli | **+0.010** [0.004, 0.016] | **+0.013** [0.006, 0.021] | **+0.009** [0.006, 0.013] | **+0.017** [0.013, 0.023] | **+0.022** [0.018, 0.027] |
+| emit − oli | **+0.006** [0.001, 0.012] | +0.002 [−0.005, 0.009] | +0.001 [−0.002, 0.004] | **+0.006** [0.002, 0.010] | **+0.005** [0.000, 0.009] |
+| sbg_lo − oli | **+0.012** [0.007, 0.018] | **+0.015** [0.008, 0.023] | **+0.006** [0.004, 0.009] | **+0.015** [0.010, 0.020] | **+0.015** [0.010, 0.019] |
+| native − l8 | −0.000 [−0.007, 0.006] | +0.002 [−0.007, 0.011] | −0.002 [−0.006, 0.001] | **+0.008** [0.001, 0.014] | +0.003 [−0.002, 0.009] |
+| emit − l8 | −0.004 [−0.010, 0.002] | **−0.009** [−0.017, −0.002] | **−0.010** [−0.014, −0.007] | −0.004 [−0.009, 0.001] | **−0.014** [−0.019, −0.008] |
+| sbg_lo − l8 | +0.002 [−0.004, 0.009] | +0.004 [−0.004, 0.012] | **−0.005** [−0.009, −0.002] | +0.005 [−0.000, 0.011] | −0.004 [−0.009, 0.001] |
+| native − l8raw | +0.005 [−0.002, 0.011] | +0.006 [−0.003, 0.015] | +0.001 [−0.002, 0.005] | **+0.014** [0.008, 0.022] | **+0.025** [0.019, 0.032] |
+
+Under the gamma SPEI, three entries were on the other side of 0:
+- `sierra_nf` emit − oli over ASO was +0.004 [0.001, 0.007];
+- NEON native − l8raw over ASO was +0.010 [0.003, 0.018];
+- NEON emit − l8 over LVIS was −0.005 [−0.012, 0.003].
 
 - **5 km blocks** widen the intervals slightly. native − l8 over Env+S at
-  NEON becomes [−0.000, 0.019].
-- **NIRv recovery:** the VSWIR configurations do no better than simulated
-  OLI at NEON. At `sierra_nf` they beat it by +0.007 to +0.010, but l8 beats
-  every VSWIR configuration by +0.009 to +0.011.
+  NEON becomes +0.008 [−0.002, 0.018]; emit − l8 over LVIS stays below 0
+  (−0.009 [−0.016, −0.004]).
+- **NIRv recovery over lidar:**
+  - At NEON the VSWIR configurations now beat simulated OLI by +0.005 to
+    +0.009 (every CI above 0 except sbg_hi's, which reach 0). Under the gamma SPEI
+    they did no better (−0.001 to +0.006).
+  - Against l8 at NEON they tie (−0.004 to +0.003, n.s.).
+  - At `sierra_nf` they beat simulated OLI by +0.005 to +0.009, but l8 beats
+    every VSWIR configuration by +0.009 to +0.013.
 - **Stress response:** every VSWIR configuration does *worse* than real
-  Landsat (−0.009 to −0.018 vs l8; −0.015 to −0.025 vs l8raw, at both
+  Landsat (−0.009 to −0.023 vs l8; −0.017 to −0.029 vs l8raw, at both
   areas).
 
 **Reading.**
 - **Against simulated OLI, full spectra win** for NDMI recovery, at both
-  areas and over every lidar source: +0.010 to +0.014 for native AVIRIS,
-  +0.008 to +0.014 for the 30 m 10 nm configuration. The EMIT-like
-  configuration wins narrowly (+0.003 to +0.009, one CI touching 0).
+  areas and over every lidar source: +0.009 to +0.013 for native AVIRIS,
+  +0.006 to +0.015 for the 30 m 10 nm configuration. The EMIT-like
+  configuration wins only narrowly (+0.001 to +0.006 over lidar). Its CI
+  now spans 0 over LVIS and also over ASO at `sierra_nf`, where it was
+  +0.004 [0.001, 0.007] under the gamma SPEI.
 - **Against a real Landsat 8 scene, they do not.**
   - Emulated from real Landsat, the trait block gives NDMI-recovery gains
     over lidar equal to native AVIRIS at NEON, and slightly larger at
     `sierra_nf` (CI touching 0).
-  - Every spaceborne-like VSWIR configuration is equal to or below it.
-- The real Landsat bands beat the simulated ones by +0.008 to +0.020.
+  - Every spaceborne-like VSWIR configuration is equal to or below it. The
+    EMIT-like configuration is now significantly below it over LVIS too
+    (−0.009).
+- The real Landsat bands beat the simulated ones by +0.010 to +0.019.
   Simulated OLI is therefore not a fair multispectral control: real Landsat
   carries information the AVIRIS-convolved bands do not.
   - A second date: June 21 rather than June 12.
@@ -1170,15 +1287,17 @@ simulated OLI bands do.
     response metrics.
   - A view geometry free of AVIRIS cross-track effects.
 - **What full spectra still add.** Without lidar, native AVIRIS traits beat
-  the raw Landsat block by +0.018 (NEON) and +0.026 (`sierra_nf`), and
-  emulated Landsat at NEON by +0.009. The advantage is in the retrievals at
+  the raw Landsat block by +0.014 (NEON) and +0.025 (`sierra_nf`), and
+  emulated Landsat at NEON by +0.008. Over lidar the native − l8raw margin
+  no longer clears 0 anywhere (+0.001 to +0.006). The advantage is in the retrievals at
   airborne quality, against Landsat with no airborne training. It does not
   survive spaceborne-like noise and sampling, or comparison with
   airborne-trained Landsat proxies.
 - **Recovery-relevant trait information is largely multispectral** once
   lidar structure is in the model. Airborne trait maps make it usable by
-  training Landsat proxies: l8 beats l8raw by +0.004 to +0.007 for NDMI
-  recovery over lidar, and by +0.009 to +0.023 over Env+S.
+  training Landsat proxies: l8 beats l8raw by +0.004 to +0.005 for NDMI
+  recovery over lidar (the NEON CIs now reach 0), and by +0.007 to +0.022
+  over Env+S.
 - **Caveats:**
   - one June date per area;
   - emulated rather than published retrievals;
@@ -1192,8 +1311,8 @@ simulated OLI bands do.
 `proto_transfer_diagnostics.py` refits the §11 transfers (cycle-1 model,
 Env+S or Env+S+T13, applied to cycle 2 with T18 swapped in) on the same
 cells. It then asks where the rank skill is lost. It reproduces §11:
-`sierra_nf` NDMI recovery ρ −0.01 (Env+S) and +0.10 (with traits); NEON
-+0.20 and +0.33.
+`sierra_nf` NDMI recovery ρ −0.03 (Env+S) and +0.06 (with traits); NEON
++0.14 and +0.29.
 
 **Covariates per 90 m cell:**
 - distance to the nearest 2020–21 fire perimeter (FRAP; mostly the Creek
@@ -1209,17 +1328,17 @@ cells. It then asks where the rank skill is lost. It reproduces §11:
 
 **Not the fire edge, and not treatments.**
 - 28% of the `sierra_nf` cells lie within 2 km of a 2020–21 fire.
-- Dropping them makes the transfer *worse*: NDMI recovery ρ −0.04 at
-  ≥ 2 km and −0.10 [−0.21, 0.01] at ≥ 5 km. NIRv recovery goes from −0.23
-  to −0.29 and −0.37.
-- Cells nearest the fire rank best (0–2 km: +0.09).
+- Dropping them makes the transfer *worse*: NDMI recovery ρ −0.07 at
+  ≥ 2 km and −0.10 [−0.20, 0.01] at ≥ 5 km. NIRv recovery goes from −0.21
+  to −0.27 and −0.32.
+- Cells nearest the fire rank best (0–2 km: +0.08).
 - Recent treatments are within 1 km of only 2% of the cells, and dropping
   them changes nothing.
 
 **Not cycle-1 damage as ADS maps it.**
 - 97% of the `sierra_nf` cells have some pixel inside a 2015–17 mortality
   polygon, so the ADS extent says little there.
-- Across its quartiles the transfer ρ shows no trend (+0.04 to +0.24).
+- Across its quartiles the transfer ρ shows no trend (+0.04 to +0.26).
 
 **The elevation gradient of the response flips between the droughts.**
 Spearman ρ of elevation with each response, in cycle 1 and cycle 2, on the
@@ -1245,17 +1364,17 @@ same cells:
 
 | `sierra_nf`, within elevation quartile | q1 | q2 | q3 | q4 |
 |---|---|---|---|---|
-| NDMI recovery, Env+S | +0.24 | +0.23 | +0.20 | +0.29 |
-| NDMI recovery, Env+S+T | +0.20 | +0.21 | +0.36 | +0.50 |
-| NDMI resistance, Env+S | −0.05 | −0.09 | −0.03 | +0.04 |
-| NIRv recovery, Env+S | −0.06 | −0.14 | −0.03 | −0.09 |
+| NDMI recovery, Env+S | +0.14 | +0.19 | +0.23 | +0.31 |
+| NDMI recovery, Env+S+T | +0.14 | +0.21 | +0.34 | +0.50 |
+| NDMI resistance, Env+S | −0.18 | −0.04 | +0.06 | −0.00 |
+| NIRv recovery, Env+S | −0.19 | −0.21 | +0.03 | +0.05 |
 
 All CIs on the NDMI-recovery entries exclude 0. Compare the pooled values:
-NDMI recovery −0.01, resistance −0.38, NIRv recovery −0.23.
+NDMI recovery −0.03, resistance −0.34, NIRv recovery −0.21.
 - With traits, the within-band ranking improves most at high elevation
-  (+0.36 and +0.50 in the top two quartiles).
+  (+0.34 and +0.50 in the top two quartiles).
 - Dropping the quarter of cells with the weakest cycle-1 recovery also
-  helps: NDMI recovery +0.06 (Env+S) and +0.22 (with traits).
+  helps: NDMI recovery +0.06 (Env+S) and +0.16 (with traits).
 
 **Reading.**
 - The reverse ranking at `sierra_nf` is a between-elevation effect. The
@@ -1300,21 +1419,28 @@ blocks; groups of ≥ 1,000 cells):
 | Group | NEON | `sierra_nf` | Tahoe box |
 |---|---|---|---|
 | all cells | +0.19 / −0.17 | +0.22 / −0.19 | +0.03 / +0.02 |
-| agent: fir engraver | +0.19 / −0.21 | +0.21 / −0.19 | +0.03 / +0.02 |
-| agent: pine beetles | +0.18 / −0.14 | +0.22 / −0.20 | +0.01 / +0.06 |
-| agent: none mapped | +0.16 / −0.16 | +0.20 / −0.12 | +0.04 / +0.02 |
-| host: white fir | +0.04 / −0.16 (1,635 cells) | +0.26 / −0.26 | +0.05 / −0.03 |
-| host: red fir | +0.26 / −0.28 | +0.19 / −0.20 | −0.01 / **+0.06** |
-| host: pine | +0.18 / −0.15 | +0.21 / −0.17 | +0.03 / +0.04 |
-| CWD peak late (top tercile) | +0.23 / −0.27 | +0.27 / −0.25 | +0.03 / +0.04 |
-| CWD peak early (bottom tercile) | +0.18 / −0.14 | +0.18 / −0.15 | +0.02 / +0.02 |
-| EWT minimum in 2015 | +0.17 / −0.14 | +0.27 / −0.22 | +0.04 / +0.01 |
-| EWT minimum in 2016 | +0.15 / −0.13 | +0.17 / −0.15 | −0.03 / +0.03 |
+| agent: fir engraver | +0.20 / −0.21 | +0.22 / −0.19 | +0.03 / +0.02 |
+| agent: pine beetles | +0.19 / −0.14 | +0.23 / −0.19 | +0.01 / +0.06 |
+| agent: none mapped | +0.18 / −0.16 | +0.19 / −0.12 | +0.04 / +0.02 |
+| host: white fir | +0.09 / −0.17 (1,635 cells) | +0.27 / −0.27 | +0.05 / −0.03 |
+| host: red fir | +0.26 / −0.27 | +0.20 / −0.20 | −0.01 / **+0.07** |
+| host: pine | +0.18 / −0.15 | +0.21 / −0.17 | +0.03 / +0.03 |
+| CWD peak late (top tercile) | +0.24 / −0.26 | +0.27 / −0.25 | +0.03 / +0.04 |
+| CWD peak early (bottom tercile) | +0.18 / −0.14 | +0.19 / −0.15 | +0.02 / +0.02 |
+| EWT minimum in 2015 | +0.18 / −0.14 | +0.27 / −0.22 | +0.04 / +0.01 |
+| EWT minimum in 2016 | +0.16 / −0.13 | +0.18 / −0.15 | −0.03 / +0.03 |
+
+With the GEV SPEI (§54) every entry moves by ≤ 0.02, except NEON N in the
+1,635 white-fir-host cells (+0.04 → +0.09, CI still spanning 0). The
+Tahoe-box column is essentially unchanged.
 
 **Structural carbon** (residual lignin and cellulose → worse recovery)
 holds in every group in both boxes. Lignin is −0.06 to −0.15 in the Tahoe
-box and −0.10 to −0.22 in the Yosemite box. The one exception is the 1,195
-Tahoe cells whose EWT minimum fell in 2014 (not significant).
+box and −0.11 to −0.24 in the Yosemite box. Two small groups are
+exceptions: the 1,195 Tahoe cells whose EWT minimum fell in 2014 (not
+significant, as before), and now the 1,635 NEON white-fir-host cells, whose
+lignin ρ (−0.13 [−0.22, 0.01]) no longer quite excludes 0 (it was −0.14
+[−0.24, −0.002]).
 
 **Reading.**
 - **None of the three candidates explains the difference.** In the Tahoe
@@ -1323,9 +1449,9 @@ Tahoe cells whose EWT minimum fell in 2014 (not significant).
   the drought.
 - In the Yosemite box the leaf-economics direction holds in all those
   groups. That includes the cells whose timing matches the Tahoe box (EWT
-  minimum in 2015: N +0.17 and +0.27).
+  minimum in 2015: N +0.18 and +0.27).
 - The only Tahoe signal is a weak N direction under white-fir mortality
-  (+0.05 [0.02, 0.09]). Red-fir cells lean the other way for LMA (+0.06
+  (+0.05 [0.02, 0.09]). Red-fir cells lean the other way for LMA (+0.07
   [0.02, 0.12]).
 - **What separates the two boxes is a property of the box, not of these
   stand attributes.** Untested candidates:
@@ -1364,78 +1490,90 @@ controls that need no airborne training, and models with no lidar.
   slope is fitted on, so l8multi is partly circular for that target.
   Recovery (2017–19 vs 2014–16) does not use 2013.
 
-**NEON, over Env+S** (44,079 cells; ΔR² with paired 95% CIs, 1 km blocks):
+**NEON, over Env+S** (44,079 cells for every target; ΔR² with paired 95% CIs,
+1 km blocks):
 
 | Block | NDMI recovery | − l8raw | − l8multi | NIRv recovery − l8multi | Stress response − l8multi |
 |---|---|---|---|---|---|
-| native | +0.068 | **+0.022** | **+0.007** [0.001, 0.014] | −0.006 (n.s.) | **−0.009** |
-| emit | +0.055 | **+0.009** | −0.005 [−0.011, 0.001] | **−0.008** | **−0.007** |
-| sbg_hi | +0.058 | **+0.012** | −0.003 (n.s.) | **−0.008** | **−0.008** |
-| sbg_lo | +0.064 | **+0.019** | +0.004 [−0.002, 0.011] | −0.005 (n.s.) | **−0.007** |
-| l8 | +0.054 | **+0.009** | **−0.006** | **−0.012** | **−0.008** |
-| l8raw | +0.046 | – | **−0.015** | **−0.017** | **−0.008** |
-| l8multi | **+0.060** | **+0.015** | – | – | – |
+| native | +0.061 | **+0.019** | +0.006 [−0.001, 0.013] | −0.005 (n.s.) | **−0.017** |
+| emit | +0.049 | **+0.007** | −0.006 [−0.011, 0.000] | **−0.007** | **−0.015** |
+| sbg_hi | +0.051 | **+0.009** | −0.004 (n.s.) | **−0.008** | **−0.014** |
+| sbg_lo | +0.058 | **+0.016** | +0.003 [−0.003, 0.010] | −0.005 (n.s.) | **−0.014** |
+| l8 | +0.049 | **+0.007** | **−0.006** | **−0.013** | **−0.011** |
+| l8raw | +0.042 | – | **−0.013** | **−0.014** | **−0.012** |
+| l8multi | **+0.055** | **+0.013** | – | – | – |
 
-Bold: CI excludes 0. Over 5 km blocks the intervals widen, and native −
-l8multi becomes [−0.002, 0.020].
+Bold: CI excludes 0. Over 5 km blocks the intervals widen; native − l8multi
+is [−0.004, 0.018]. Under the earlier gamma SPEI, native − l8multi was
++0.007 [0.001, 0.014] over 1 km blocks; with the GEV SPEI it no longer
+clears 0. Stress response now uses all 44,079 cells (36,646 before, when
+the gamma SPEI4 was missing for the driest cells).
 
-**`sierra_nf`, over Env+S** (58,676 cells):
+**`sierra_nf`, over Env+S** (58,676 cells for every target):
 
 | Block | NDMI recovery | − l8raw | − l8multi | NIRv recovery − l8multi | Stress response − l8multi |
 |---|---|---|---|---|---|
-| native | +0.094 | **+0.034** | **+0.019** [0.014, 0.026] | +0.005 (n.s.) | **−0.013** |
-| emit | +0.072 | **+0.012** | −0.002 [−0.008, 0.003] | **−0.009** | **−0.015** |
-| sbg_hi | +0.074 | **+0.014** | −0.001 (n.s.) | **−0.006** | **−0.020** |
-| sbg_lo | +0.084 | **+0.024** | **+0.009** [0.004, 0.015] | −0.001 (n.s.) | **−0.017** |
-| l8 | +0.083 | **+0.023** | **+0.008** | −0.001 (n.s.) | **−0.016** |
-| l8raw | +0.060 | – | **−0.014** | **−0.018** | **−0.010** |
-| l8multi | +0.075 | **+0.014** | – | – | – |
+| native | +0.093 | **+0.033** | **+0.020** [0.014, 0.026] | +0.004 (n.s.) | **−0.015** |
+| emit | +0.071 | **+0.011** | −0.002 [−0.007, 0.003] | **−0.008** | **−0.019** |
+| sbg_hi | +0.074 | **+0.014** | +0.000 (n.s.) | −0.006 [−0.011, 0.000] | **−0.020** |
+| sbg_lo | +0.083 | **+0.023** | **+0.010** [0.004, 0.016] | −0.002 (n.s.) | **−0.016** |
+| l8 | +0.082 | **+0.022** | **+0.008** | −0.001 (n.s.) | **−0.013** |
+| l8raw | +0.060 | – | **−0.014** | **−0.019** | **−0.011** |
+| l8multi | +0.074 | **+0.014** | – | – | – |
 
 **Spaceborne stack, NEON over ASO** (29,004 cells; R², and paired
 differences for NDMI recovery):
 
 | Inputs | NDMI recovery | NIRv recovery | Stress response | NDMI recovery − l8multi stack |
 |---|---|---|---|---|
-| Env+S | 0.506 | 0.402 | 0.509 | |
-| Env+S+L+T(native), reference | 0.652 | 0.540 | 0.589 | |
-| native | 0.615 (0.94) | 0.504 | 0.565 | **+0.011** [0.001, 0.020] |
-| emit | 0.604 (0.93) | 0.506 | 0.567 | −0.000 [−0.009, 0.009] |
-| sbg_hi | 0.607 (0.93) | 0.504 | 0.566 | +0.003 (n.s.) |
-| sbg_lo | 0.619 (0.95) | 0.510 | 0.570 | **+0.015** [0.005, 0.024] |
-| l8raw | 0.590 (0.91) | 0.498 | 0.569 | **−0.014** |
-| l8multi | 0.604 (0.93) | 0.516 | 0.586 | – |
+| Env+S | 0.524 | 0.473 | 0.493 | |
+| Env+S+L+T(native), reference | 0.658 | 0.577 | 0.586 | |
+| native | 0.626 (0.95) | 0.547 | 0.560 | +0.008 [−0.001, 0.016] |
+| emit | 0.613 (0.93) | 0.547 | 0.568 | −0.005 [−0.014, 0.003] |
+| sbg_hi | 0.620 (0.94) | 0.543 | 0.565 | +0.002 (n.s.) |
+| sbg_lo | 0.628 (0.95) | 0.550 | 0.563 | **+0.010** [0.001, 0.019] |
+| l8raw | 0.602 (0.92) | 0.538 | 0.574 | **−0.016** |
+| l8multi | 0.618 (0.94) | 0.553 | 0.592 | – |
 
-In brackets: share of the reference R² kept.
+In brackets: share of the reference R² kept. Stress response now uses all
+29,004 cells (22,579 before). The native stack's lead over the l8multi
+stack (+0.011 [0.001, 0.020] before) no longer clears 0.
 
-Over LVIS 2008 (21,826 cells; reference 0.656 for NDMI recovery) the stacks
-keep 0.88 (l8raw) to 0.95 (native) of the reference. Against the l8multi
-stack: native **+0.025**, sbg_lo **+0.022** [0.010, 0.035], sbg_hi +0.010
-[−0.001, 0.022], emit +0.002 (n.s.).
+Over LVIS 2008 (21,826 cells; reference 0.669 for NDMI recovery) the stacks
+keep 0.89 (l8raw) to 0.95 (native) of the reference. Against the l8multi
+stack: native **+0.026**, sbg_lo **+0.021** [0.009, 0.034], sbg_hi +0.011
+[−0.001, 0.023], emit +0.003 (n.s.).
 
-Over ASO at `sierra_nf` (48,731 cells; reference 0.643 for NDMI recovery)
+Over ASO at `sierra_nf` (48,731 cells; reference 0.648 for NDMI recovery)
 the stacks keep 0.90 (l8raw) to 0.95 (native): emit 0.92, sbg_hi 0.92,
 sbg_lo 0.94, l8multi 0.93. Against the l8multi stack: native **+0.014**,
-sbg_lo +0.006 [−0.000, 0.012], sbg_hi −0.004 (n.s.), emit **−0.009**. For
+sbg_lo +0.006 [−0.000, 0.012], sbg_hi −0.003 (n.s.), emit **−0.008**. For
 stress response every VSWIR stack is below both Landsat stacks.
 
 **Reading.**
 - **Spaceborne-like VSWIR beats a single Landsat scene** for NDMI recovery
-  at both areas (EMIT-like +0.009 / +0.012, 30 m +0.012 to +0.024) and for
-  NIRv recovery, with no airborne training on either side.
+  at both areas (EMIT-like +0.007 / +0.011, 30 m +0.009 to +0.023), with no
+  airborne training on either side. For NIRv recovery it does so at
+  `sierra_nf`; at NEON only the low-noise 30 m configuration clears 0
+  (+0.008), and the EMIT-like and noisier 30 m ones tie (+0.006 to +0.007,
+  n.s.).
 - **It does not beat a multi-date Landsat block.**
   - For NDMI recovery the EMIT-like and the noisier 30 m configuration tie
-    with it at both areas (−0.005 to −0.001). The low-noise 30 m
-    configuration is ahead at `sierra_nf` (+0.009) but not at NEON
-    (+0.004, n.s.).
+    with it at both areas (−0.006 to +0.000). The low-noise 30 m
+    configuration is ahead at `sierra_nf` (+0.010) but not at NEON
+    (+0.003, n.s.).
   - For NIRv recovery and stress response, l8multi equals or beats every
     VSWIR block.
-  - Native AVIRIS beats it at both areas (+0.007, +0.019).
-- **Without lidar, the full stack keeps 88–95% of the lidar-plus-AVIRIS
+  - Native AVIRIS beats it at `sierra_nf` (+0.020). At NEON it now only
+    ties (+0.006 [−0.001, 0.013]); under the earlier SPEI it was ahead
+    there too (+0.007 [0.001, 0.014]).
+- **Without lidar, the full stack keeps 89–95% of the lidar-plus-AVIRIS
   reference for NDMI recovery, whatever the inputs.** The multi-date
-  Landsat stack keeps as much as the EMIT-like one (0.91–0.93) and beats
-  it at `sierra_nf` (−0.009). The low-noise 30 m stack is ahead of it at
-  NEON over both lidar sources (+0.015, +0.022), not at `sierra_nf`
-  (+0.006, n.s.).
+  Landsat stack keeps as much as the EMIT-like one (0.91–0.94) and beats
+  it at `sierra_nf` (−0.008). The low-noise 30 m stack is ahead of it at
+  NEON over both lidar sources (+0.010, +0.021), not at `sierra_nf`
+  (+0.006, n.s.). Over NEON ASO even the native-AVIRIS stack now only ties
+  it (+0.008, n.s.).
 - A second June scene and a summer composite give Landsat what one scene
   lacks. Most of the recovery-relevant information that spaceborne-like
   VSWIR carries, multi-date multispectral data carry too.
@@ -1464,71 +1602,74 @@ as §23.
 
 | SC or NL from | SC over Env+S | SC over Env+S+l8raw (− the l8 SC) | SC over Env+S+l8multi (− the l8 SC) | NL over Env+S+l8multi (− the l8 NL) |
 |---|---|---|---|---|
-| native | +0.032 | +0.016 (**+0.013**) | +0.014 (**+0.009**) | +0.006 (+0.002, n.s.) |
-| emit | +0.024 | +0.010 (**+0.006**) | +0.008 (**+0.004**) | +0.004 (+0.001, n.s.) |
-| sbg_lo | +0.032 | +0.013 (**+0.010**) | +0.012 (**+0.007**) | +0.004 (+0.001, n.s.) |
-| l8 | +0.038 | +0.004 | +0.004 | +0.004 |
+| native | +0.029 | +0.015 (**+0.012**) | +0.014 (**+0.011**) | +0.006 (**+0.003** [0.000, 0.005]) |
+| emit | +0.019 | +0.010 (**+0.007**) | +0.008 (**+0.005**) | +0.005 (+0.001, n.s.) |
+| sbg_lo | +0.027 | +0.013 (**+0.010**) | +0.011 (**+0.009**) | +0.006 (+0.002, n.s.) |
+| l8 | +0.034 | +0.003 | +0.003 | +0.004 |
 
-For NIRv recovery the VSWIR SC blocks also add over the Landsat blocks
-(+0.007 to +0.010), but their lead over the l8 SC block is not
-distinguishable from 0 (+0.004 to +0.006).
+For NIRv recovery the VSWIR SC blocks no longer add detectably over the
+Landsat blocks (+0.004 to +0.006, every CI includes 0; +0.007 to +0.010
+under the earlier SPEI), and their lead over the l8 SC block is +0.002 to
++0.005 (n.s.).
 
 **NDMI recovery, `sierra_nf`** (58,676 cells; same columns):
 
 | SC or NL from | SC over Env+S | SC over Env+S+l8raw (− the l8 SC) | SC over Env+S+l8multi (− the l8 SC) | NL over Env+S+l8multi (− the l8 NL) |
 |---|---|---|---|---|
-| native | +0.045 | +0.016 (**+0.005**) | +0.011 (**+0.004**) | +0.012 (−0.002, n.s.) |
-| emit | +0.031 | +0.009 (−0.002, n.s.) | +0.004 (−0.003, n.s.) | +0.009 (**−0.005**) |
-| sbg_lo | +0.040 | +0.012 (+0.001, n.s.) | +0.007 (+0.000, n.s.) | +0.009 (**−0.005**) |
-| l8 | +0.052 | +0.011 | +0.007 | +0.014 |
+| native | +0.046 | +0.017 (**+0.006**) | +0.013 (**+0.005**) | +0.012 (−0.003, n.s.) |
+| emit | +0.032 | +0.008 (−0.003, n.s.) | +0.005 (−0.003, n.s.) | +0.010 (**−0.005**) |
+| sbg_lo | +0.040 | +0.012 (+0.001, n.s.) | +0.008 (−0.001, n.s.) | +0.010 (**−0.005**) |
+| l8 | +0.051 | +0.011 | +0.008 | +0.015 |
 
 **Residual directions vs NDMI recovery** (within-stratum ρ):
 
 | Traits from | Residual on | Lignin | Cellulose | Fiber | N | LMA |
 |---|---|---|---|---|---|---|
 | maps | Env+S | −0.17 | −0.15 | −0.19 | +0.19 | −0.17 |
-| emit | Env+S | −0.14 [−0.17, −0.11] | −0.13 [−0.16, −0.11] | −0.17 | +0.18 | −0.15 |
-| sbg_lo | Env+S | −0.16 | −0.16 | −0.20 | +0.19 | −0.15 |
-| l8 | Env+S | −0.19 | **−0.02** [−0.04, 0.01] | −0.15 | +0.23 | −0.19 |
-| maps | Env+S+l8raw | −0.11 | −0.12 | −0.13 | +0.09 | −0.06 |
-| emit | Env+S+l8raw | −0.09 [−0.11, −0.06] | −0.11 [−0.13, −0.08] | −0.11 | +0.07 | −0.04 |
-| sbg_lo | Env+S+l8raw | −0.10 | −0.13 | −0.13 | +0.08 | −0.04 |
-| l8 | Env+S+l8raw | −0.07 | **−0.03** | −0.06 | +0.08 | −0.06 |
+| emit | Env+S | −0.14 [−0.17, −0.11] | −0.13 [−0.15, −0.10] | −0.17 | +0.18 | −0.15 |
+| sbg_lo | Env+S | −0.17 | −0.15 | −0.20 | +0.19 | −0.15 |
+| l8 | Env+S | −0.18 | **−0.01** [−0.04, 0.01] | −0.15 | +0.22 | −0.20 |
+| maps | Env+S+l8raw | −0.11 | −0.13 | −0.13 | +0.09 | −0.07 |
+| emit | Env+S+l8raw | −0.09 [−0.12, −0.06] | −0.11 [−0.13, −0.08] | −0.11 | +0.08 | −0.04 |
+| sbg_lo | Env+S+l8raw | −0.11 | −0.13 | −0.13 | +0.08 | −0.05 |
+| l8 | Env+S+l8raw | −0.07 | **−0.02** | −0.05 | +0.07 | −0.06 |
 
 At `sierra_nf`:
 
 | Traits from | Residual on | Lignin | Cellulose | Fiber | N | LMA |
 |---|---|---|---|---|---|---|
-| maps | Env+S | −0.18 | −0.16 | −0.18 | +0.21 | −0.19 |
-| emit | Env+S | −0.15 [−0.17, −0.14] | −0.12 [−0.14, −0.11] | −0.16 | +0.20 | −0.17 |
-| sbg_lo | Env+S | −0.18 | −0.16 | −0.19 | +0.21 | −0.18 |
-| l8 | Env+S | −0.15 | **−0.03** [−0.05, −0.01] | −0.13 | +0.24 | −0.21 |
-| maps | Env+S+l8raw | −0.13 | −0.12 | −0.13 | +0.13 | −0.11 |
-| emit | Env+S+l8raw | −0.10 [−0.11, −0.08] | −0.08 [−0.10, −0.07] | −0.10 | +0.11 | −0.09 |
-| sbg_lo | Env+S+l8raw | −0.12 | −0.10 | −0.12 | +0.12 | −0.09 |
-| l8 | Env+S+l8raw | **−0.06** | **−0.02** | **−0.06** | +0.12 | −0.10 |
+| maps | Env+S | −0.19 | −0.17 | −0.19 | +0.22 | −0.19 |
+| emit | Env+S | −0.16 [−0.17, −0.14] | −0.13 [−0.14, −0.11] | −0.16 | +0.20 | −0.18 |
+| sbg_lo | Env+S | −0.19 | −0.16 | −0.19 | +0.21 | −0.18 |
+| l8 | Env+S | −0.15 | **−0.03** [−0.05, −0.01] | −0.13 | +0.25 | −0.21 |
+| maps | Env+S+l8raw | −0.14 | −0.12 | −0.13 | +0.13 | −0.11 |
+| emit | Env+S+l8raw | −0.10 [−0.11, −0.08] | −0.09 [−0.10, −0.07] | −0.10 | +0.11 | −0.09 |
+| sbg_lo | Env+S+l8raw | −0.12 | −0.11 | −0.12 | +0.12 | −0.10 |
+| l8 | Env+S+l8raw | **−0.06** | **−0.02** | **−0.06** | +0.13 | −0.10 |
 
 **Reading.**
 - **The structural-carbon *direction* is a VSWIR signal, at both areas.**
   - Emulated from spaceborne-like spectra, structural carbon keeps the
-    directions of the maps (EMIT-like lignin −0.14 / −0.15, cellulose
-    −0.13 / −0.12 at NEON / `sierra_nf`, CIs excluding 0).
-  - Emulated from Landsat, cellulose loses its direction (−0.02 / −0.03).
+    directions of the maps (EMIT-like lignin −0.14 / −0.16, cellulose
+    −0.13 / −0.13 at NEON / `sierra_nf`, CIs excluding 0).
+  - Emulated from Landsat, cellulose loses its direction (−0.01 / −0.03).
   - Beyond the Landsat bands, VSWIR lignin and cellulose still go with
-    worse recovery (−0.08 to −0.13). Landsat "lignin" and "cellulose" keep
+    worse recovery (−0.09 to −0.13). Landsat "lignin" and "cellulose" keep
     only −0.02 to −0.07.
 - **The added *skill* is VSWIR-specific at NEON only.**
   - At NEON, VSWIR structural carbon adds more on top of either Landsat
-    block than the l8 version does (+0.004 to +0.013).
+    block than the l8 version does (+0.005 to +0.012) for NDMI recovery.
+    For NIRv recovery it no longer adds detectably on top of them.
   - At `sierra_nf` it adds no more than the l8 version (−0.003 to +0.001);
-    only native AVIRIS does (+0.004 to +0.005).
+    only native AVIRIS does (+0.005 to +0.006).
 - **Leaf economics is not a VSWIR signal.**
-  - N and LMA from VSWIR add no more beyond the multi-date Landsat block
-    than the Landsat-emulated N and LMA do (`sierra_nf`: less, −0.005).
+  - N and LMA from VSWIR add at most +0.003 beyond the multi-date Landsat
+    block over the Landsat-emulated N and LMA (native AVIRIS at NEON, just
+    above 0; EMIT-like and 30 m n.s.), and less at `sierra_nf` (−0.005).
   - Their directions beyond the Landsat bands are the same for every
     source.
-- **Alone, the Landsat-emulated blocks add the most** (SC +0.038 / +0.052;
-  NL +0.036 / +0.068). The broadband proxy carries skill, but as greenness
+- **Alone, the Landsat-emulated blocks add the most** (SC +0.034 / +0.051;
+  NL +0.032 / +0.069). The broadband proxy carries skill, but as greenness
   and structure rather than chemistry: its cellulose has no direction.
 
 ### 25. Do trait retrievals carry over to another area or date? (`hls_results/retrieval_transfer/`)
@@ -1569,30 +1710,35 @@ it was not trained?
   - the difference in loss (VSWIR − Landsat proxy; negative means VSWIR
     loses less);
   - transferred VSWIR against Landsat alone (l8raw, l8multi as raw blocks).
-    In the first four 25-component legs the raw l8multi contrast replaced
-    the one against the transferred l8multi emulator, which shared its
-    name; later runs keep both (`*_raw` contrasts).
+    Every leg keeps both the contrast against the raw l8multi block and the
+    one against the transferred l8multi emulator (`*_raw` contrasts; the
+    first 25-component runs had only the raw one for four legs).
 
 **NDMI-recovery gain over Env+S, in place → transferred:**
 
 | Target (cells) | native | emit | sbg_lo | l8 | l8multi | l8raw (raw) | l8multi (raw) |
 |---|---|---|---|---|---|---|---|
-| NEON 2013 ← `sierra_nf` (43,247) | +0.061 → +0.058 | +0.048 → +0.048 | +0.056 → +0.057 | +0.049 → +0.051 | +0.060 → +0.058 | +0.042 | +0.057 |
-| `sierra_nf` 2013 ← NEON (58,239) | +0.085 → +0.088 | +0.064 → +0.070 | +0.078 → +0.080 | +0.084 → +0.080 | +0.088 → +0.087 | +0.061 | +0.075 |
-| Tahoe 2013 ← Yosemite box (55,106) | +0.037 → +0.022 | +0.039 → +0.030 | +0.046 → +0.031 | +0.042 → +0.031 | +0.044 → +0.040 | +0.036 | +0.047 |
-| NEON 2018 ← NEON 2013 (23,251; cycle 2) | +0.063 → +0.061 | +0.055 → +0.056 | +0.062 → +0.062 | +0.070 → +0.073 | +0.080 → +0.081 | +0.077 | +0.087 |
-| `sierra_nf` 2018 ← 2013 (20,809; cycle 2) | +0.098 → +0.081 | +0.086 → +0.071 | +0.092 → +0.084 | +0.099 → +0.103 | +0.097 → +0.105 | +0.108 | +0.114 |
+| NEON 2013 ← `sierra_nf` (43,247) | +0.054 → +0.052 | +0.043 → +0.042 | +0.051 → +0.051 | +0.046 → +0.046 | +0.057 → +0.053 | +0.041 | +0.054 |
+| `sierra_nf` 2013 ← NEON (58,239) | +0.085 → +0.084 | +0.065 → +0.067 | +0.076 → +0.078 | +0.082 → +0.078 | +0.087 → +0.087 | +0.058 | +0.074 |
+| Tahoe 2013 ← Yosemite box (55,106) | +0.040 → +0.024 | +0.042 → +0.036 | +0.045 → +0.030 | +0.044 → +0.037 | +0.045 → +0.039 | +0.040 | +0.045 |
+| NEON 2018 ← NEON 2013 (23,251; cycle 2) | +0.059 → +0.056 | +0.055 → +0.052 | +0.057 → +0.055 | +0.066 → +0.072 | +0.077 → +0.076 | +0.072 | +0.082 |
+| `sierra_nf` 2018 ← 2013 (19,609; cycle 2) | +0.100 → +0.083 | +0.086 → +0.073 | +0.095 → +0.088 | +0.097 → +0.105 | +0.097 → +0.105 | +0.113 | +0.113 |
 
 **Paired contrasts, NDMI recovery** (95% CI):
 
 | Contrast | NEON ← `sierra_nf` | `sierra_nf` ← NEON | Tahoe ← Yosemite | NEON 2018 ← 2013 | `sierra_nf` 2018 ← 2013 |
 |---|---|---|---|---|---|
-| loss, emit − loss, l8 | +0.003 (n.s.) | **−0.009** | −0.002 (n.s.) | +0.002 (n.s.) | **+0.019** |
-| loss, emit − loss, l8multi | −0.002 (n.s.) | **−0.006** | +0.005 (n.s.) | −0.001 (n.s.) | **+0.022** |
-| loss, sbg_lo − loss, l8multi | −0.003 (n.s.) | −0.003 (n.s.) | +0.010 [−0.001, 0.022] | +0.001 (n.s.) | **+0.015** |
-| transferred emit − l8multi raw block | **−0.009** | −0.005 [−0.011, 0.000] | **−0.017** | **−0.031** | **−0.043** |
-| transferred sbg_lo − l8multi raw block | −0.001 (n.s.) | +0.005 (n.s.) | **−0.016** | **−0.025** | **−0.030** |
-| transferred sbg_lo − l8raw | **+0.014** | **+0.019** | −0.004 (n.s.) | **−0.015** | **−0.023** |
+| loss, emit − loss, l8 | +0.002 (n.s.) | **−0.007** | −0.001 (n.s.) | +0.008 [−0.002, 0.021] | **+0.021** |
+| loss, emit − loss, l8multi | −0.002 (n.s.) | −0.003 (n.s.) | +0.000 (n.s.) | +0.001 (n.s.) | **+0.021** |
+| loss, sbg_lo − loss, l8multi | −0.004 [−0.008, 0.000] | −0.002 (n.s.) | +0.008 [−0.004, 0.022] | +0.001 (n.s.) | **+0.015** |
+| transferred emit − l8multi raw block | **−0.012** | **−0.006** [−0.011, −0.001] | −0.010 [−0.027, 0.007] | **−0.030** | **−0.040** |
+| transferred sbg_lo − l8multi raw block | −0.004 (n.s.) | +0.005 (n.s.) | −0.015 [−0.031, 0.000] | **−0.027** | **−0.025** |
+| transferred sbg_lo − l8raw | **+0.010** | **+0.020** | −0.009 (n.s.) | **−0.017** | **−0.025** |
+
+Under the earlier gamma SPEI, three of these contrasts were on the other
+side of 0: `sierra_nf` ← NEON emit − l8multi loss (**−0.006**), and in the
+Tahoe box the raw l8multi block's lead over transferred emit (**−0.017**)
+and sbg_lo (**−0.016**).
 
 **Agreement with the target's AVIRIS maps** (ρ, transferred; native / emit /
 sbg_lo / l8 / l8multi), and the paired difference in loss of ρ (emit − l8):
@@ -1614,12 +1760,16 @@ l8 / l8multi): N 0.90 / 0.85 / 0.90 / 0.74 / 0.75; LMA 0.95 / 0.89 / 0.94 /
 
 | Contrast, NDMI recovery | NEON ← `sierra_nf` | `sierra_nf` ← NEON | Tahoe ← Yosemite | NEON 2018 ← 2013 | `sierra_nf` 2018 ← 2013 |
 |---|---|---|---|---|---|
-| loss, emit − loss, l8 | +0.004 (n.s.) | **−0.004** | −0.011 [−0.024, 0.003] | −0.001 (n.s.) | **+0.013** |
-| loss, emit − loss, l8multi | −0.002 (n.s.) | −0.001 (n.s.) | −0.002 (n.s.) | −0.003 (n.s.) | **+0.013** |
-| loss, sbg_lo − loss, l8multi | −0.003 (n.s.) | −0.001 (n.s.) | **+0.011** | −0.001 (n.s.) | +0.008 (n.s.) |
-| transferred emit − l8multi raw block | **−0.011** | **−0.010** | −0.012 [−0.026, 0.002] | **−0.029** | **−0.043** |
-| transferred sbg_lo − l8multi raw block | −0.005 (n.s.) | −0.000 (n.s.) | **−0.022** | **−0.027** | **−0.032** |
-| transferred sbg_lo − l8raw | **+0.010** | **+0.014** | −0.011 (n.s.) | **−0.017** | **−0.025** |
+| loss, emit − loss, l8 | **+0.004** [0.000, 0.008] | **−0.004** | −0.009 [−0.021, 0.005] | −0.001 (n.s.) | **+0.014** |
+| loss, emit − loss, l8multi | +0.000 (n.s.) | −0.001 (n.s.) | −0.012 [−0.023, 0.000] | −0.006 (n.s.) | **+0.010** |
+| loss, sbg_lo − loss, l8multi | −0.002 (n.s.) | −0.003 (n.s.) | −0.005 (n.s.) | −0.004 (n.s.) | +0.008 (n.s.) |
+| transferred emit − l8multi raw block | **−0.014** | **−0.010** | −0.011 [−0.027, 0.005] | **−0.026** | **−0.037** |
+| transferred sbg_lo − l8multi raw block | **−0.008** | +0.001 (n.s.) | −0.012 [−0.026, 0.002] | **−0.026** | **−0.027** |
+| transferred sbg_lo − l8raw | +0.006 [−0.001, 0.012] | **+0.016** | −0.006 (n.s.) | **−0.015** | **−0.027** |
+
+With 10 components the Tahoe-box sbg_lo − l8multi difference in loss
+(**+0.011** before) and the raw l8multi block's lead over transferred
+sbg_lo there (**−0.022** before) no longer clear 0.
 
 Map agreement after transfer with 10 components (ρ; native / emit / sbg_lo /
 l8 / l8multi):
@@ -1637,15 +1787,19 @@ l8 / l8multi):
   transferred Landsat proxies,** with 25 or with 10 components.
   - Across the Yosemite box transfer costs almost nothing for anyone
     (losses within ±0.005).
-  - To the Tahoe box every configuration loses some; the VSWIR − Landsat
-    differences in loss include 0 (one exception each way).
-  - From 2013 to 2018, nobody loses at NEON. At `sierra_nf` VSWIR loses
-    *more* than the Landsat proxies (+0.008 to +0.022), which gain.
+  - To the Tahoe box nearly every configuration loses some (EMIT-like with
+    10 components does not); every VSWIR − Landsat difference in loss
+    includes 0.
+  - From 2013 to 2018, nobody loses more than 0.003 at NEON. At
+    `sierra_nf` VSWIR loses *more* than the Landsat proxies (+0.008 to
+    +0.021), which gain.
 - **Landsat alone, with no airborne training, matches or beats transferred
   VSWIR outside the training area and date.** The multi-date block is
-  ahead of transferred EMIT-like traits in the Tahoe box (+0.012 to +0.017)
-  and in 2018 (+0.029 to +0.043, both AOIs). Transferred VSWIR beats a
-  single Landsat scene only within the Yosemite box in 2013.
+  ahead of transferred EMIT-like traits in 2018 (+0.026 to +0.040, both
+  AOIs). In the Tahoe box it is ahead by +0.010 to +0.011, but that lead no
+  longer clears 0 (it did under the earlier SPEI, +0.012 to +0.017).
+  Transferred VSWIR beats a single Landsat scene only within the Yosemite
+  box in 2013.
 - **Map agreement after transfer:**
   - VSWIR keeps higher absolute agreement than the Landsat proxies for N,
     LMA and (with 10 components) lignin in most legs, e.g. Tahoe lignin
@@ -1656,7 +1810,7 @@ l8 / l8multi):
   Tahoe box (lignin 0.27, cellulose 0.07). With 10 components it holds
   (0.86, 0.75), as §26 found across sensors. The recovery-skill conclusions
   do not change.
-- In 2018 the Landsat blocks are especially strong (+0.087 to +0.114 for the
+- In 2018 the Landsat blocks are especially strong (+0.082 to +0.113 for the
   multi-date block). They share sensor, registration and the Jul–Sep
   compositing with the Landsat 8/9 cycle-2 responses, which may favour them
   (as in §20).
@@ -1848,46 +2002,55 @@ on the same substrate.
 
 | AOI, substrate (cells) | N | LMA | Lignin | Cellulose |
 |---|---|---|---|---|
-| NEON, all (43,301) | +0.19 [0.16, 0.21] | −0.17 [−0.20, −0.14] | −0.17 [−0.19, −0.14] | −0.15 [−0.18, −0.13] |
-| NEON, granitic (36,491) | +0.19 [0.16, 0.22] | −0.16 [−0.19, −0.13] | −0.16 [−0.20, −0.13] | −0.16 [−0.19, −0.13] |
-| NEON, metamorphic (3,572) | +0.15 [0.07, 0.24] | −0.23 [−0.31, −0.16] | −0.26 [−0.32, −0.17] | −0.23 [−0.28, −0.13] |
-| NEON, surficial (3,215) | +0.21 [0.14, 0.28] | −0.29 [−0.35, −0.22] | −0.16 [−0.23, −0.09] | −0.02 (n.s.) |
-| `sierra_nf`, all (58,264) | +0.21 [0.20, 0.23] | −0.19 [−0.21, −0.17] | −0.18 [−0.20, −0.17] | −0.16 [−0.18, −0.15] |
-| `sierra_nf`, granitic (51,464) | +0.21 [0.19, 0.23] | −0.18 [−0.20, −0.16] | −0.18 [−0.20, −0.16] | −0.17 [−0.19, −0.15] |
-| `sierra_nf`, **volcanic** (2,653) | **+0.25** [0.18, 0.33] | **−0.29** [−0.36, −0.23] | −0.24 [−0.31, −0.18] | −0.05 (n.s.) |
-| `sierra_nf`, metamorphic (2,030) | +0.26 [0.18, 0.34] | −0.23 [−0.33, −0.14] | −0.21 [−0.29, −0.12] | −0.11 [−0.20, −0.04] |
-| `sierra_nf`, surficial (2,045) | +0.20 [0.13, 0.26] | −0.25 [−0.34, −0.15] | −0.22 [−0.30, −0.11] | −0.05 (n.s.) |
+| NEON, all (43,301) | +0.19 [0.17, 0.22] | −0.17 [−0.20, −0.14] | −0.17 [−0.20, −0.15] | −0.15 [−0.18, −0.12] |
+| NEON, granitic (36,491) | +0.19 [0.16, 0.22] | −0.16 [−0.19, −0.13] | −0.17 [−0.20, −0.14] | −0.16 [−0.19, −0.13] |
+| NEON, metamorphic (3,572) | +0.15 [0.09, 0.23] | −0.24 [−0.31, −0.16] | −0.26 [−0.32, −0.17] | −0.22 [−0.27, −0.13] |
+| NEON, surficial (3,215) | +0.22 [0.14, 0.28] | −0.28 [−0.33, −0.21] | −0.18 [−0.24, −0.11] | −0.02 (n.s.) |
+| `sierra_nf`, all (58,264) | +0.22 [0.20, 0.24] | −0.19 [−0.21, −0.17] | −0.19 [−0.21, −0.18] | −0.17 [−0.18, −0.15] |
+| `sierra_nf`, granitic (51,464) | +0.22 [0.20, 0.23] | −0.18 [−0.20, −0.16] | −0.19 [−0.21, −0.17] | −0.17 [−0.19, −0.15] |
+| `sierra_nf`, **volcanic** (2,653) | **+0.25** [0.18, 0.33] | **−0.31** [−0.37, −0.24] | −0.29 [−0.35, −0.23] | −0.09 (n.s.) |
+| `sierra_nf`, metamorphic (2,030) | +0.26 [0.18, 0.34] | −0.22 [−0.32, −0.13] | −0.21 [−0.29, −0.12] | −0.13 [−0.21, −0.06] |
+| `sierra_nf`, surficial (2,045) | +0.21 [0.14, 0.27] | −0.25 [−0.33, −0.14] | −0.23 [−0.31, −0.12] | −0.05 (n.s.) |
 | Tahoe box, all (55,105) | +0.02 [0.00, 0.05] | +0.02 (n.s.) | −0.11 [−0.13, −0.09] | −0.12 [−0.14, −0.10] |
-| Tahoe box, **granitic** (35,689) | **+0.02** (n.s.) | **+0.03** [0.00, 0.06] | −0.09 [−0.11, −0.07] | −0.10 [−0.12, −0.07] |
-| Tahoe box, volcanic (17,804) | +0.04 [0.01, 0.08] | −0.01 (n.s.) | −0.16 [−0.19, −0.12] | −0.15 [−0.18, −0.11] |
+| Tahoe box, **granitic** (35,689) | **+0.02** (n.s.) | **+0.03** [0.00, 0.06] | −0.09 [−0.12, −0.07] | −0.10 [−0.12, −0.07] |
+| Tahoe box, volcanic (17,804) | +0.04 [0.01, 0.08] | −0.01 (n.s.) | −0.15 [−0.18, −0.12] | −0.14 [−0.18, −0.11] |
+
+With the GEV SPEI (§54) every ρ moves by ≤ 0.05 (the largest, `sierra_nf`
+volcanic lignin −0.24 → −0.29). The Tahoe-box rows are essentially
+unchanged.
 
 NIRv recovery gives the same picture. In the Tahoe box, N is −0.05 and LMA
-+0.10 on granitic cells, and 0.00 and +0.04 on volcanic cells.
++0.09 on granitic cells, and 0.00 and +0.04 on volcanic cells.
 
 **Ladder** (NDMI recovery, ΔR² with 95% CI):
 
 | AOI | +G over Env+S | +T over Env+S | +T over Env+S+G | +T within granitic | +T within volcanic |
 |---|---|---|---|---|---|
-| NEON | +0.003 [0.001, 0.005] | +0.059 | +0.058 | +0.061 | – |
-| `sierra_nf` | +0.001 (n.s.) | +0.086 | +0.085 | +0.085 | +0.114 [0.081, 0.150] |
-| Tahoe box | +0.008 (n.s.) | +0.032 | +0.025 | +0.036 [0.023, 0.054] | +0.002 [−0.023, 0.024] |
+| NEON | +0.000 (n.s.) | +0.054 | +0.054 | +0.057 | – |
+| `sierra_nf` | +0.000 (n.s.) | +0.085 | +0.084 | +0.085 | +0.121 [0.086, 0.158] |
+| Tahoe box | +0.007 (n.s.) | +0.031 | +0.031 | +0.034 [0.017, 0.050] | +0.007 [−0.010, 0.026] |
+
+Substrate no longer adds anything detectable at NEON (+0.003 [0.001,
+0.005] under the old SPEI); with the GEV SPEI, Env+S already carries what
+the substrate fractions added.
 
 **Reading.**
 - **Substrate does not explain the difference.**
   - On the *same* granitic unit, residual N and LMA track recovery in the
-    Yosemite box (N +0.19 to +0.21, LMA −0.16 to −0.18) and not in the Tahoe
+    Yosemite box (N +0.19 to +0.22, LMA −0.16 to −0.18) and not in the Tahoe
     box (N +0.02, LMA +0.03).
   - The Yosemite-box volcanic cells (`sierra_nf`, 2,653) show the direction
     at least as strongly as its granitic cells.
   - Volcanic substrate therefore neither removes the direction where it
     exists nor accounts for its absence in the Tahoe box.
 - **Structural carbon holds on every substrate in both boxes**, and in the
-  Tahoe box it is strongest on volcanic cells (lignin −0.16, cellulose
-  −0.15).
-- **Substrate adds almost nothing to Env+S** (≤ +0.008) and leaves the
-  trait gain nearly unchanged.
+  Tahoe box it is strongest on volcanic cells (lignin −0.15, cellulose
+  −0.14).
+- **Substrate adds almost nothing to Env+S** (≤ +0.007, never
+  significant) and leaves the trait gain nearly unchanged.
   - The one substrate contrast is in the Tahoe box: the trait gain for NDMI
-    recovery is +0.036 on granitic cells and about 0 on volcanic cells.
+    recovery is +0.034 on granitic cells and about 0 on volcanic cells
+    (+0.007, n.s.).
   - So on Tahoe volcanic substrate, traits add no recovery skill beyond
     Env+S, even though the structural-carbon direction is present there.
 - With §9 and §22, every stand and site attribute tested so far (forest
@@ -1926,7 +2089,9 @@ Landsat side.
   aligned at zero shift at NEON and within one 30 m pixel elsewhere.
 - **Aug 28 crosses only half of `sierra_nf`**, and that half is mostly the
   side the cycle-2 fire mask removes (6,074 of 205,549 pilot pixels). The
-  2018 leg is therefore NEON only.
+  2018 leg is therefore NEON only. (The rerun also writes a `sierra_nf`
+  2018 block on the 473 cells with both dates; its CIs span ±0.1, so it is
+  not read here.)
 
 **Method** (`proto_spaceborne_ts.py`).
 - `refl` caches each date. `emulate` fits one PLSR emulator per trait (10
@@ -1961,80 +2126,86 @@ Landsat side.
   - **M1**: the first date's trait maps.
 - Cells must have every date on both sides.
 
-**2013, nearest Landsat dates** (NEON 28,672 cells, `sierra_nf` 47,543;
-NDMI recovery over Env+S 0.682 / 0.505; ΔR², paired, bold where the 95% CI
-excludes 0):
+**2013, nearest Landsat dates** (NEON 28,672 cells, `sierra_nf` 47,543, for
+every target; NDMI recovery over Env+S 0.692 / 0.507; ΔR², paired, bold
+where the 95% CI excludes 0):
 
 | NDMI recovery, NEON / `sierra_nf` | native | emit | sbg_lo |
 |---|---|---|---|
-| V (time series) over Env+S | +0.086 / +0.097 | +0.070 / +0.086 | +0.082 / +0.085 |
-| **V − L (balanced)** | **+0.030** / +0.006 [−0.002, 0.014] | **+0.014** [0.006, 0.023] / −0.006 [−0.014, 0.002] | **+0.026** / −0.006 [−0.014, 0.002] |
-| L+V − L (VSWIR beyond Landsat) | **+0.045** / **+0.028** | **+0.036** / **+0.023** | **+0.043** / **+0.021** |
-| V1 − L1 (one date each) | **+0.041** / **+0.037** | **+0.022** / **+0.015** | **+0.030** / **+0.025** |
-| V − V1 (what the extra dates buy VSWIR) | **+0.014** / **+0.004** | **+0.018** / **+0.016** | **+0.021** / **+0.005** |
-| V − l8multi (unbalanced) | **+0.027** / **+0.020** | **+0.012** / **+0.009** | **+0.023** / **+0.008** |
+| V (time series) over Env+S | +0.079 / +0.096 | +0.063 / +0.085 | +0.077 / +0.086 |
+| **V − L (balanced)** | **+0.025** / +0.002 [−0.005, 0.010] | **+0.009** [0.001, 0.018] / **−0.009** [−0.017, −0.001] | **+0.023** / −0.008 [−0.016, 0.000] |
+| L+V − L (VSWIR beyond Landsat) | **+0.041** / **+0.025** | **+0.031** / **+0.019** | **+0.038** / **+0.019** |
+| V1 − L1 (one date each) | **+0.037** / **+0.038** | **+0.018** / **+0.014** | **+0.025** / **+0.027** |
+| V − V1 (what the extra dates buy VSWIR) | **+0.012** / +0.003 (n.s.) | **+0.014** / **+0.015** | **+0.021** / +0.003 (n.s.) |
+| V − l8multi (unbalanced) | **+0.025** / **+0.020** | **+0.009** [0.000, 0.018] / **+0.009** | **+0.023** / **+0.010** |
 
-L over Env+S is +0.056 / +0.092, and L − L1 is **+0.026** / **+0.036**: the
-extra dates buy Landsat more than VSWIR at `sierra_nf`.
+L over Env+S is +0.054 / +0.094, and L − L1 is **+0.024** / **+0.038**: the
+extra dates buy Landsat more than VSWIR at `sierra_nf`. Under the earlier
+gamma SPEI, `sierra_nf` emit V − L was −0.006 (n.s.) and the native and
+sbg_lo V − V1 there (+0.004, +0.005) excluded 0.
 
-- NIRv recovery, V − L: NEON **+0.010** to **+0.014**; `sierra_nf`
-  **−0.008** (native) to **−0.017** (emit).
-- Stress response, V − L: NEON +0.001 to +0.006 (n.s.); `sierra_nf`
-  **−0.008** to **−0.013**. This target is partly circular for the 2013
-  Landsat dates.
+- NIRv recovery, V − L: NEON +0.007 (emit, n.s.) to **+0.010** (native);
+  `sierra_nf` **−0.011** (native) to **−0.020** (emit).
+- Stress response (now on all cells), V − L: NEON −0.004 to −0.002 (n.s.);
+  `sierra_nf` −0.007 (native, n.s.) to **−0.011**. This target is partly
+  circular for the 2013 Landsat dates.
 - With 5 km blocks, NEON V − L for NDMI recovery keeps its sign and
-  significance. At `sierra_nf` every V − L stays n.s.
+  significance for native and sbg_lo (+0.025, +0.023); the EMIT-like lead
+  becomes +0.009 [−0.003, 0.021]. At `sierra_nf` every V − L is n.s.
 
 **2013, all-clear Landsat check** (May 20, Jun 21, Jul 7; NEON 43,883 cells,
 `sierra_nf` 58,437):
 
 | NDMI recovery, V − L | native | emit | sbg_lo |
 |---|---|---|---|
-| NEON | **+0.013** | +0.004 [−0.003, 0.010] | **+0.012** |
-| `sierra_nf` | +0.000 [−0.006, 0.007] | **−0.009** [−0.015, −0.002] | **−0.009** [−0.016, −0.002] |
-| L+V − L (NEON / `sierra_nf`) | **+0.032** / **+0.020** | **+0.025** / **+0.017** | **+0.030** / **+0.015** |
-| V − l8multi (NEON / `sierra_nf`) | **+0.023** / **+0.016** | **+0.014** / **+0.007** | **+0.021** / **+0.007** |
+| NEON | **+0.008** | −0.000 [−0.007, 0.006] | **+0.008** |
+| `sierra_nf` | −0.001 [−0.007, 0.006] | **−0.011** [−0.018, −0.005] | **−0.010** [−0.017, −0.003] |
+| L+V − L (NEON / `sierra_nf`) | **+0.028** / **+0.020** | **+0.022** / **+0.015** | **+0.026** / **+0.014** |
+| V − l8multi (NEON / `sierra_nf`) | **+0.018** / **+0.015** | **+0.010** / +0.005 (n.s.) | **+0.018** / +0.006 (n.s.) |
 
-NIRv recovery, V − L: NEON −0.002 to +0.000 (n.s.); `sierra_nf` **−0.009** to
-**−0.016**.
+NIRv recovery, V − L: NEON −0.003 to −0.001 (n.s.); `sierra_nf` **−0.013** to
+**−0.017**.
 
-**2018, NEON** (cycle-2 responses; 22,649 pilot cells; Env+S 0.596):
+**2018, NEON** (cycle-2 responses; 22,649 pilot cells; Env+S 0.605):
 
 | NDMI recovery | native | emit | sbg_lo |
 |---|---|---|---|
-| V over Env+S | +0.086 | +0.066 | +0.068 |
-| **V − L (balanced)** | −0.007 [−0.018, 0.007] | **−0.028** | **−0.025** |
-| L+V − L | **+0.018** | **+0.014** | **+0.009** |
-| V1 − L1 | −0.006 (n.s.) | **−0.018** | **−0.016** |
+| V over Env+S | +0.078 | +0.060 | +0.064 |
+| **V − L (balanced)** | −0.006 [−0.017, 0.007] | **−0.025** | **−0.021** |
+| L+V − L | **+0.022** | **+0.015** | **+0.009** |
+| V1 − L1 | −0.010 (n.s.) | **−0.018** | **−0.018** |
 
-L over Env+S is +0.093, and l8multi +0.085. For NIRv recovery V − L is
-**−0.012** to **−0.029**. The 2018 Landsat scenes fall in the cycle-2
+L over Env+S is +0.085, and l8multi +0.078. For NIRv recovery V − L is
+**−0.012** to **−0.026**. The 2018 Landsat scenes fall in the cycle-2
 baseline years (2017–19), with the same sensor and processing as the
 responses, which favours Landsat.
 
 **Reading.**
 - **A VSWIR time series does not consistently beat a Landsat time series
   of the same dates.**
-  - At NEON in 2013 the 30 m (sbg_lo) and native series lead (+0.012 to
-    +0.030) with either set of Landsat dates. The EMIT-like series leads
-    against the nearest, partly cloudy scenes (+0.014) and not against the
-    clear ones (+0.004, n.s.).
-  - At `sierra_nf` the series tie (nearest dates) or Landsat leads by 0.009
-    (clear dates).
+  - At NEON in 2013 the 30 m (sbg_lo) and native series lead (+0.008 to
+    +0.025) with either set of Landsat dates. The EMIT-like series leads
+    against the nearest, partly cloudy scenes (+0.009, not over 5 km
+    blocks) and not against the clear ones (−0.000).
+  - At `sierra_nf` the native series ties with either set of dates.
+    Landsat leads the EMIT-like series with both sets (−0.009, −0.011) and
+    the 30 m series with the clear dates (−0.010); with the nearest dates
+    the 30 m series ties (−0.008, n.s.).
   - In 2018 (NEON) Landsat leads every spaceborne-like configuration
-    (−0.025 to −0.028). The weaker emulators on uncorrected spectra and
+    (−0.021 to −0.025). The weaker emulators on uncorrected spectra and
     the shared baseline years both work against VSWIR there.
 - **What extra dates buy:** a second and third date add more to Landsat
-  (L − L1 +0.017 to +0.036) than to VSWIR at `sierra_nf` (+0.004 to
-  +0.016). The single-date lead of VSWIR (§23, and V1 − L1 here) shrinks
+  (L − L1 +0.016 to +0.038) than to VSWIR at `sierra_nf` (+0.003 to
+  +0.015). The single-date lead of VSWIR (§23, and V1 − L1 here) shrinks
   or disappears once both sides have the same dates.
 - **VSWIR adds to Landsat in every case:** with both series in the model,
-  VSWIR adds +0.009 to +0.045 for NDMI recovery (CIs exclude 0 at both
+  VSWIR adds +0.009 to +0.041 for NDMI recovery (CIs exclude 0 at both
   areas, both years, every configuration, both sets of Landsat dates).
-  So does the trait map itself (L+M1 − L +0.011 to +0.035).
+  So does the trait map itself (L+M1 − L +0.012 to +0.031).
 - Against full-season Landsat composites (two composites, unbalanced) the
-  VSWIR series leads in 2013 at both areas (+0.007 to +0.027), but not in
-  2018.
+  VSWIR series leads in 2013 at both areas (+0.009 to +0.025), except the
+  EMIT-like and 30 m series at `sierra_nf` on the clear-date cells (+0.005,
+  +0.006, n.s.). It does not lead in 2018.
 - **Caveats:**
   - emulated retrievals fitted to one date's maps;
   - the 2013 VSWIR dates span only May–June, and Jun 12 and Jun 26 are two
@@ -2066,29 +2237,31 @@ maps, z-scored per date) add to 2018 Landsat reflectance?
   2018 Landsat block shares sensor, processing and baseline years with
   them.
 
-**NDMI recovery** (Env+S 0.595 / 0.482; ΔR², paired 95% CI; NEON /
+**NDMI recovery** (Env+S 0.603 / 0.487; ΔR², paired 95% CI; NEON /
 `sierra_nf`):
 
 | Contrast | NEON | `sierra_nf` |
 |---|---|---|
-| L1 over Env+S | **+0.063** | **+0.116** |
-| T18 − L1, over Env+S (one date each) | +0.001 [−0.011, 0.017] | −0.008 [−0.021, 0.006] |
-| T18 − L1, over Env+S+Leg | −0.004 [−0.014, 0.009] | −0.004 [−0.012, 0.006] |
-| T18 beyond Env+S+L1 | **+0.019** | **+0.020** |
-| L1 beyond Env+S+Leg | **+0.029** | **+0.025** |
-| **T18 beyond Env+S+Leg+L1** | +0.000 [−0.011, 0.009] | **+0.009** [0.003, 0.015] |
-| T18 beyond Env+S+Leg+L2 | +0.004 [−0.005, 0.010] | **+0.010** |
-| T18 beyond Env+S+Leg+LM | +0.007 [−0.000, 0.013] | **+0.011** |
-| T18 − T13, beyond Env+S+Leg+L1 | −0.004 (n.s.) | +0.001 (n.s.) |
+| L1 over Env+S | **+0.063** | **+0.114** |
+| T18 − L1, over Env+S (one date each) | −0.005 [−0.016, 0.008] | −0.010 [−0.023, 0.004] |
+| T18 − L1, over Env+S+Leg | +0.000 [−0.011, 0.016] | −0.002 [−0.010, 0.007] |
+| T18 beyond Env+S+L1 | **+0.016** | **+0.020** |
+| L1 beyond Env+S+Leg | **+0.020** | **+0.024** |
+| **T18 beyond Env+S+Leg+L1** | +0.005 [−0.004, 0.012] | **+0.007** [0.001, 0.013] |
+| T18 beyond Env+S+Leg+L2 | +0.005 [−0.003, 0.012] | **+0.009** |
+| T18 beyond Env+S+Leg+LM | +0.003 [−0.004, 0.009] | **+0.009** |
+| T18 − T13, beyond Env+S+Leg+L1 | −0.005 (n.s.) | −0.001 (n.s.) |
 
 **Other responses, T18 beyond Env+S+Leg+L1:**
-- NIRv recovery **+0.015** / **+0.021** (T18 − T13 there **+0.004** /
-  **+0.007**);
-- NDMI resistance **+0.011** / **+0.007**;
-- NDMI resilience +0.006 (n.s.) / **+0.005**.
+- NIRv recovery **+0.014** / **+0.020** (T18 − T13 there **+0.005** /
+  **+0.008**);
+- NDMI resistance **+0.010** / **+0.009**;
+- NDMI resilience +0.005 (n.s.) / +0.003 (n.s.).
 
-Over Env+S+Leg the Landsat scene and T18 tie for every response, except
-`sierra_nf` resilience, where Landsat leads (−0.007).
+Over Env+S+Leg the Landsat scene and T18 tie for NDMI recovery and
+resistance at both areas. Landsat leads for `sierra_nf` NDMI resilience
+(−0.010) and NEON NIRv resistance (−0.007); T18 leads for NIRv resilience
+(+0.006 / +0.019) and `sierra_nf` NIRv recovery (+0.009).
 
 **Directions beyond the Landsat bands** (within-stratum ρ of residual 2018
 traits with cycle-2 NDMI recovery; residualized on Env+S, then on
@@ -2096,8 +2269,8 @@ Env+S+L1):
 
 | | N | LMA | Lignin | Cellulose |
 |---|---|---|---|---|
-| NEON | +0.23 → **+0.11** | −0.24 → **−0.12** | −0.17 → **−0.09** | −0.07 → **−0.05** |
-| `sierra_nf` | +0.23 → **+0.12** | −0.23 → **−0.12** | −0.23 → **−0.12** | −0.15 → **−0.07** |
+| NEON | +0.23 → **+0.11** | −0.24 → **−0.12** | −0.17 → **−0.10** | −0.06 → **−0.05** |
+| `sierra_nf` | +0.23 → **+0.12** | −0.22 → **−0.12** | −0.23 → **−0.12** | −0.15 → **−0.07** |
 
 Every CI excludes 0. NIRv recovery is similar (N +0.15 / +0.16, lignin −0.12
 / −0.11 beyond L1).
@@ -2105,12 +2278,13 @@ Every CI excludes 0. NIRv recovery is similar (N +0.15 / +0.16, lignin −0.12
 **Reading.**
 - **For NDMI recovery in the second drought, one Landsat scene matches the
   2018 AVIRIS traits.** Date for date they tie, with or without legacy.
-  Beyond Env+S, legacy and the Landsat scene, the traits add nothing at
-  NEON and +0.009 at `sierra_nf`. The traits' within-drought gain over
-  legacy alone in §11 (+0.035 / +0.019) is mostly Landsat-accessible.
-- **For NIRv recovery and resistance the traits do add beyond Landsat** at
-  both areas (+0.007 to +0.021). A second scene or the full-season
-  composites do not remove that.
+  Beyond Env+S, legacy and the Landsat scene, the traits add +0.005 (CI
+  spanning 0) at NEON and +0.007 at `sierra_nf`. The traits'
+  within-drought gain over legacy alone in §11 (+0.034 / +0.020) is mostly
+  Landsat-accessible.
+- **For NIRv recovery and NDMI resistance the traits do add beyond
+  Landsat** at both areas (+0.009 to +0.020). A second scene or the
+  full-season composites do not remove that.
 - **Post-drought traits are not what adds:** beyond Landsat, the 2018 traits
   do no better than the 2013 ones for NDMI recovery, and only slightly
   better for NIRv recovery.
@@ -2152,24 +2326,26 @@ run):
 
 | Traits from | N | LMA | Lignin | Cellulose |
 |---|---|---|---|---|
-| Tahoe box, maps (55,106 cells) | +0.02 (n.s.) | +0.03 (n.s.) | −0.11 | −0.12 |
+| Tahoe box, maps (55,106 cells) | **+0.02** [0.00, 0.05] | +0.03 (n.s.) | −0.11 | −0.12 |
 | Tahoe, native in place | −0.01 (+0.01) n.s. | **+0.07** (+0.04) | −0.08 (−0.12) | −0.13 (−0.14) |
 | **Tahoe, native Yosemite-trained** | +0.02 (+0.01) n.s. | +0.01 (+0.02) n.s. | −0.07 (−0.07) | −0.07 (−0.05) |
 | Tahoe, EMIT-like in place | **−0.04** (−0.01 n.s.) | **+0.07** (+0.06) | −0.06 (−0.09) | −0.13 (−0.16) |
-| **Tahoe, EMIT-like Yosemite-trained** | −0.01 (+0.01) n.s. | **+0.06** (+0.05) | −0.11 (−0.11) | −0.15 (−0.18) |
-| NEON, maps (43,247) | +0.19 | −0.18 | −0.17 | −0.16 |
-| NEON, native from `sierra_nf` | +0.20 | −0.17 | −0.16 | −0.18 |
+| **Tahoe, EMIT-like Yosemite-trained** | −0.00 (+0.01) n.s. | **+0.06** (+0.05) | −0.11 (−0.11) | −0.15 (−0.18) |
+| NEON, maps (43,247) | +0.19 | −0.18 | −0.18 | −0.16 |
+| NEON, native from `sierra_nf` | +0.20 | −0.17 | −0.17 | −0.18 |
 | NEON, EMIT-like from `sierra_nf` | +0.18 | −0.16 | −0.14 | −0.13 |
 | `sierra_nf`, maps (58,239) | +0.21 | −0.19 | −0.19 | −0.16 |
 | `sierra_nf`, native from NEON | +0.21 | −0.18 | −0.19 | −0.18 |
 | `sierra_nf`, EMIT-like from NEON | +0.19 | −0.17 | −0.16 | −0.11 |
 
-Bold, and every structural-carbon entry: the CI excludes 0.
+Bold, and every structural-carbon entry: the CI excludes 0. The Tahoe
+maps' N now has a lower bound of +0.001 (it was −0.001 under the earlier
+SPEI): a direction too weak to matter either way.
 
 **Reading.**
 - **The gap is not a retrieval effect.** With the Yosemite-trained
   retrieval applied to Tahoe spectra, residual N and LMA still do not track
-  recovery (N −0.01 to +0.02; LMA +0.01 to +0.06, the wrong sign where it
+  recovery (N −0.00 to +0.02; LMA +0.01 to +0.06, the wrong sign where it
   differs from 0). The in-place emulators agree with the maps.
 - **The positive controls work.** A retrieval moved between NEON and
   `sierra_nf` reproduces the maps' N and LMA directions (N +0.18 to +0.21,
@@ -2186,7 +2362,7 @@ Bold, and every structural-carbon entry: the CI excludes 0.
 
 ### 31. Do VSWIR dates add more to a Landsat series than as many extra Landsat dates? (`hls_results/spaceborne_ts/`, `hls_results/forward_pilot_landsat/`)
 
-In §28, a VSWIR time series added +0.009 to +0.045 for NDMI recovery on top
+In §28, a VSWIR time series added +0.009 to +0.041 for NDMI recovery on top
 of the matched Landsat series. That model also has twice as many dates as
 the Landsat series alone, so any extra dates might add as much. This section
 adds the same number of further Landsat dates instead (L′) and compares the
@@ -2220,59 +2396,63 @@ lidar, paired (1 km block bootstrap, 5 km as a check):
 - L+V − L+l8multi (against the year's June and Jul–Sep composites);
 - L+L′+V − L+L′ (does VSWIR still add on top of the denser series?).
 
-**2013, NDMI recovery** (NEON Env+S 0.682, `sierra_nf` 0.520; bold where
+**2013, NDMI recovery** (NEON Env+S 0.693, `sierra_nf` 0.523; bold where
 the 95% CI excludes 0):
 
 | ΔR², NEON / `sierra_nf` | nearest set as L | all-clear set as L |
 |---|---|---|
-| L+L′ − L | **+0.023** / **+0.011** | **+0.014** / **+0.010** |
-| L+V − L, native | **+0.046** / **+0.030** | **+0.034** / **+0.027** |
-| L+V − L, emit | **+0.035** / **+0.024** | **+0.024** / **+0.023** |
-| L+V − L, sbg_lo | **+0.043** / **+0.023** | **+0.030** / **+0.021** |
-| **L+V − L+L′, native** | **+0.023** / **+0.019** | **+0.021** / **+0.017** |
-| **L+V − L+L′, emit** | **+0.012** [0.005, 0.019] / **+0.013** [0.007, 0.018] | **+0.011** [0.005, 0.016] / **+0.013** [0.008, 0.018] |
-| **L+V − L+L′, sbg_lo** | **+0.020** / **+0.012** | **+0.017** / **+0.011** |
-| L+V − L+l8multi, emit / sbg_lo | **+0.023** / **+0.031** (NEON); **+0.015** / **+0.015** (`sierra_nf`) | **+0.016** / **+0.022**; **+0.014** / **+0.012** |
-| L+L′+V − L+L′, emit / sbg_lo | **+0.025** / **+0.030**; **+0.021** / **+0.020** | **+0.017** / **+0.022**; **+0.018** / **+0.016** |
+| L+L′ − L | **+0.021** / **+0.009** | **+0.012** / **+0.009** |
+| L+V − L, native | **+0.043** / **+0.027** | **+0.031** / **+0.027** |
+| L+V − L, emit | **+0.032** / **+0.022** | **+0.023** / **+0.021** |
+| L+V − L, sbg_lo | **+0.040** / **+0.021** | **+0.029** / **+0.019** |
+| **L+V − L+L′, native** | **+0.022** / **+0.018** | **+0.019** / **+0.018** |
+| **L+V − L+L′, emit** | **+0.011** [0.004, 0.019] / **+0.012** [0.007, 0.018] | **+0.011** [0.006, 0.016] / **+0.012** [0.007, 0.017] |
+| **L+V − L+L′, sbg_lo** | **+0.019** / **+0.011** | **+0.017** / **+0.011** |
+| L+V − L+l8multi, emit / sbg_lo | **+0.021** / **+0.029** (NEON); **+0.014** / **+0.013** (`sierra_nf`) | **+0.015** / **+0.021**; **+0.011** / **+0.010** |
+| L+L′+V − L+L′, emit / sbg_lo | **+0.024** / **+0.028**; **+0.018** / **+0.017** | **+0.016** / **+0.020**; **+0.016** / **+0.016** |
 
 - With 5 km blocks every L+V − L+L′ entry keeps its sign. The NEON emit
-  entries widen to [0.000, 0.024] (nearest) and [0.001, 0.022] (all-clear);
-  every other entry still excludes 0.
-- **NIRv recovery**, L+V − L+L′: NEON nearest +0.007 for every
-  configuration (n.s.), all-clear **+0.011** to **+0.013**; `sierra_nf`
-  **+0.006** to **+0.008** with either set (emit and sbg_lo lower bounds at
-  0.000–0.001). L+L′+V − L+L′ is **+0.012** to **+0.019** everywhere.
+  entry with the nearest set now spans 0 (+0.011 [−0.002, 0.025]; it was
+  [0.000, 0.024]); the all-clear one stays above it ([0.002, 0.023]). Every
+  other entry still excludes 0.
+- **NIRv recovery**, L+V − L+L′, is smaller than before (+0.002 to +0.009).
+  NEON nearest: +0.002 to +0.005 for every configuration (n.s.). NEON
+  all-clear: native **+0.008**, sbg_lo **+0.009**, emit +0.004 (n.s.).
+  `sierra_nf`, either set: native **+0.007** / **+0.008** (lower bounds
+  0.000–0.003), emit and sbg_lo +0.004 to +0.005 (n.s.; both were just
+  above 0). L+L′+V − L+L′ is **+0.009** to **+0.015** everywhere.
 
-**2018, NEON** (cycle-2 responses; 22,628 pilot cells; Env+S 0.603):
+**2018, NEON** (cycle-2 responses; 22,628 pilot cells; Env+S 0.596):
 
 | ΔR² | NDMI recovery | NIRv recovery |
 |---|---|---|
-| L+L′ − L | **+0.016** | **+0.034** |
-| L+V − L, native / emit / sbg_lo | **+0.020** / +0.008 (n.s.) / +0.006 (n.s.) | **+0.023** / **+0.012** / **+0.015** |
-| **L+V − L+L′, native** | +0.004 [−0.008, 0.015] | **−0.011** |
-| **L+V − L+L′, emit** | **−0.008** [−0.016, −0.000] | **−0.022** |
-| **L+V − L+L′, sbg_lo** | **−0.010** [−0.022, −0.001] | **−0.019** |
-| L+V − L+l8multi, native / emit / sbg_lo | **+0.020** / **+0.008** / +0.006 (n.s.) | **+0.021** / **+0.010** / **+0.013** |
-| L+L′+V − L+L′, native / emit / sbg_lo | **+0.013** / **+0.009** / +0.006 [0.000, 0.013] | **+0.011** / +0.002 (n.s.) / **+0.005** |
+| L+L′ − L | **+0.016** | **+0.035** |
+| L+V − L, native / emit / sbg_lo | **+0.018** / +0.008 (n.s.) / +0.003 (n.s.) | **+0.026** / **+0.016** / **+0.015** |
+| **L+V − L+L′, native** | +0.002 [−0.010, 0.016] | **−0.010** |
+| **L+V − L+L′, emit** | **−0.008** [−0.017, −0.001] | **−0.020** |
+| **L+V − L+L′, sbg_lo** | **−0.013** [−0.023, −0.003] | **−0.021** |
+| L+V − L+l8multi, native / emit / sbg_lo | **+0.018** / +0.007 (n.s.) / +0.003 (n.s.) | **+0.022** / **+0.012** / **+0.011** |
+| L+L′+V − L+L′, native / emit / sbg_lo | **+0.013** / **+0.007** / **+0.005** [0.000, 0.011] | **+0.011** / +0.003 (n.s.) / **+0.005** [0.000, 0.009] |
 
-The 2018 composites add nothing to L (−0.000 / +0.002), while two more
-scenes add +0.016 / +0.034.
+The 2018 composites add almost nothing to L (+0.001 / +0.004 [0.000,
+0.007]), while two more scenes add +0.016 / +0.035.
 
 **Fold-assignment sensitivity** (`--fold-seed`). The block bootstrap holds
 the CV folds fixed. Dropping 21 of §28's 22,649 cells for the extra dates
-moved the 2018 Env+S R² from 0.596 to 0.603 and emit L+V − L from +0.014 to
+moved the 2018 Env+S R² from 0.605 to 0.596 and emit L+V − L from +0.015 to
 +0.008, because GroupKFold's size-balanced assignment of blocks to folds
 changes. So the key contrasts were rerun with blocks shuffled into folds
 under three seeds (NDMI recovery, NEON):
 
 | L+V − L+L′ | default folds | seed 1 | seed 2 | seed 3 |
 |---|---|---|---|---|
-| 2013 (nearest set), emit | **+0.012** | **+0.012** | **+0.015** | **+0.011** |
-| 2018, emit | **−0.008** | −0.003 | −0.006 | **−0.013** |
-| 2018, sbg_lo | **−0.010** | −0.005 | **−0.008** | **−0.016** |
+| 2013 (nearest set), emit | **+0.011** | **+0.011** | **+0.011** | **+0.009** |
+| 2018, emit | **−0.008** | −0.006 | −0.005 | −0.007 [−0.014, 0.000] |
+| 2018, sbg_lo | **−0.013** | −0.007 | −0.007 | **−0.009** |
 
-Fold assignment moves these contrasts by up to ±0.006, more than the
-bootstrap CIs suggest.
+Fold assignment moves these contrasts by up to 0.006 (2018 sbg_lo, −0.007
+to −0.013). Every entry keeps its sign, but only the default folds put the
+2018 emit CI below 0.
 
 **Cycle-2 analogue** (`proto_forward_pilot.py --landsat 20180619 --landsat
 <second scene> --landsat-composites`, the §29 cells): the 2018 traits (T18)
@@ -2282,62 +2462,77 @@ composites (LM), each added beyond Env+S+Leg+L1. Second scene Aug 22 (as in
 
 | ΔR², NEON / `sierra_nf` | T18 − Aug 22 | T18 − Jul 5 | T18 − composites (Aug 22 cells) |
 |---|---|---|---|
-| NDMI resistance | **−0.014** / **−0.026** | −0.003 / +0.000 | +0.000 / −0.006 |
-| NDMI recovery | −0.004 / +0.005 (n.s.) | +0.010 [−0.001, 0.024] / −0.003 | −0.000 / **+0.011** |
-| NDMI resilience | +0.000 / **−0.007** | +0.000 / **−0.008** | +0.004 / −0.001 |
-| NIRv resistance | −0.005 / +0.002 (n.s.) | **+0.004** / +0.004 | **+0.005** / **+0.011** |
-| NIRv recovery | +0.002 / **+0.007** | **+0.007** / **−0.009** | **+0.010** / **+0.022** |
-| NIRv resilience | +0.002 / **+0.015** | +0.001 / +0.005 | **+0.008** / **+0.022** |
+| NDMI resistance | **−0.014** / **−0.028** | +0.001 / −0.002 | +0.002 / **−0.011** |
+| NDMI recovery | −0.001 / +0.002 (n.s.) | −0.002 / −0.003 | −0.002 / +0.007 [−0.001, 0.014] |
+| NDMI resilience | +0.003 / **−0.006** | −0.001 / **−0.008** | +0.003 / −0.003 |
+| NIRv resistance | **−0.005** [−0.011, −0.000] / +0.005 (n.s.) | +0.003 / +0.007 (n.s.) | **+0.005** / **+0.013** |
+| NIRv recovery | −0.000 / **+0.007** | **+0.008** / −0.005 (n.s.) | **+0.007** / **+0.021** |
+| NIRv resilience | +0.003 / **+0.018** | +0.001 / **+0.009** [0.000, 0.017] | **+0.007** / **+0.025** |
+
+Against the gamma-SPEI run, three entries cross 0: the `sierra_nf`
+composites no longer beat the traits significantly for NDMI recovery
+(+0.011 → +0.007) but now do for NDMI resistance (−0.006 → −0.011), and
+Jul 5 no longer beats the traits for `sierra_nf` NIRv recovery (−0.009 →
+−0.005, n.s.).
 
 The Aug 22 run reproduces §29 exactly (T18 beyond Env+S+Leg+L1, NDMI
-recovery: +0.000 / +0.009). The Jul 5 run, on 24,290 / 20,048 cells (20 / 31
-more than the Aug 22 run, which loses a few cloudy ones), gives **+0.014**
-[0.006, 0.024] / **+0.012** for the same contrast, with Env+S R² 0.569
-against 0.595 at NEON. That is the fold-assignment effect above. Rerunning the
+recovery: +0.005 / **+0.007**). The Jul 5 run, on 24,290 / 20,048 cells (20
+/ 31 more than the Aug 22 run, which loses a few cloudy ones), gives +0.001
+[−0.008, 0.009] / **+0.012** for the same contrast, with Env+S R² 0.575
+against 0.603 at NEON. That is the fold-assignment effect above (under the
+gamma SPEI the Jul 5 cells gave the higher NEON value, +0.014 against
++0.000). Rerunning the
 Aug 22 control on the §29 cells with blocks shuffled into folds
 (`proto_forward_pilot.py --fold-seed`, three seeds):
 
 | ΔR², NEON / `sierra_nf` | default folds (§29) | seed 1 | seed 2 | seed 3 |
 |---|---|---|---|---|
-| NDMI recovery, T18 beyond Env+S+Leg+L1 | +0.000 / **+0.009** | **+0.010** / **+0.016** | **+0.011** / **+0.008** | **+0.013** / **+0.008** |
-| NDMI recovery, T18 − Aug 22 | −0.004 / +0.005 | +0.005 / **+0.012** | +0.001 / +0.003 | +0.007 [0.000, 0.015] / +0.002 |
-| NIRv recovery, T18 beyond Env+S+Leg+L1 | **+0.015** / **+0.021** | **+0.013** / **+0.018** | **+0.017** / **+0.021** | **+0.015** / **+0.016** |
-| NDMI resistance, T18 − Aug 22 | **−0.014** / **−0.026** | **−0.023** / **−0.023** | **−0.017** / **−0.027** | **−0.017** / **−0.028** |
+| NDMI recovery, T18 beyond Env+S+Leg+L1 | +0.005 / **+0.007** | **+0.009** / **+0.015** | **+0.009** / **+0.008** | **+0.010** / **+0.007** |
+| NDMI recovery, T18 − Aug 22 | −0.001 / +0.002 | +0.007 [−0.001, 0.016] / **+0.007** | +0.003 / +0.003 | **+0.007** [0.001, 0.013] / +0.002 |
+| NIRv recovery, T18 beyond Env+S+Leg+L1 | **+0.014** / **+0.020** | **+0.014** / **+0.017** | **+0.013** / **+0.018** | **+0.016** / **+0.015** |
+| NDMI resistance, T18 − Aug 22 | **−0.014** / **−0.028** | **−0.021** / **−0.027** | **−0.018** / **−0.029** | **−0.016** / **−0.024** |
 
-§29's +0.000 at NEON is the outlier among four fold assignments.
+§29's NEON +0.005 (n.s.) is the lowest of the four fold assignments; the
+three shuffled ones give +0.009 to +0.010.
 
 **Reading.**
 - **In the first drought, a VSWIR series adds more to a Landsat series than
   as many extra Landsat dates do.** For NDMI recovery this holds at both
   areas, with either split of the six Landsat dates, for every
-  configuration (emit +0.011 to +0.013, sbg_lo +0.011 to +0.020), and
-  under every fold assignment tried. The extra dates include a later-season
-  view that the VSWIR series lacks. For NIRv recovery the margin is smaller
-  (+0.006 to +0.013) and not significant at NEON with the nearest set.
+  configuration (emit +0.011 to +0.012, sbg_lo +0.011 to +0.019), and
+  under every fold assignment tried (NEON emit +0.009 to +0.011); only the
+  NEON emit entry with the nearest set spans 0 with 5 km blocks. The extra
+  dates include a later-season view that the VSWIR series lacks. **For NIRv
+  recovery the margin is now small** (+0.002 to +0.009): native AVIRIS
+  still beats the extra dates at both areas, sbg_lo only at NEON with the
+  all-clear set, and EMIT-like ties everywhere (under the gamma SPEI every
+  entry except NEON with the nearest set excluded 0).
 - **In 2018 it does not hold.** At NEON two more Landsat dates match or beat
-  the spaceborne-like VSWIR series (emit −0.003 to −0.013, sbg_lo −0.005 to
-  −0.016 across fold assignments; NIRv recovery −0.019 to −0.022). Native
-  AVIRIS ties. The 2018 caveats of §28 apply: weaker emulators on
+  the spaceborne-like VSWIR series (emit −0.005 to −0.008, sbg_lo −0.007 to
+  −0.013 across fold assignments; NIRv recovery −0.020 to −0.021). Native
+  AVIRIS ties for NDMI recovery. The 2018 caveats of §28 apply: weaker emulators on
   uncorrected spectra, and Landsat inputs in the responses' baseline years.
 - **VSWIR is not redundant with a denser Landsat series:** on top of L+L′
-  it still adds +0.016 to +0.032 (2013) and up to +0.013 (2018) for NDMI
+  it still adds +0.016 to +0.030 (2013) and up to +0.013 (2018) for NDMI
   recovery.
 - **Cycle 2, one scene each:** a second Landsat scene matches the 2018
   traits for every NDMI response (or beats them: NDMI resistance with Aug
-  22, resilience at `sierra_nf`). For the NIRv responses the result depends
-  on the second scene's date (the traits beat Aug 22 and trail Jul 5 for
-  NIRv recovery at `sierra_nf`); against the composites the traits add for
-  every NIRv response at both areas.
+  22, resilience at `sierra_nf`); at `sierra_nf` the composites also beat
+  them for NDMI resistance. For the NIRv responses the result depends on
+  the second scene's date (for NIRv recovery the traits beat Aug 22 at
+  `sierra_nf` and Jul 5 at NEON, and tie the other scene); against the
+  composites the traits add for every NIRv response at both areas.
 - **§29's NEON headline is fold-sensitive:** T18 beyond Env+S+Leg+L1 for
-  NDMI recovery is +0.000 with §29's folds and +0.010 to +0.013 under three
-  shuffled fold assignments (+0.014 on the Jul 5 cells); `sierra_nf` +0.008
-  to +0.016. So beyond one June 2018 Landsat scene the 2018 traits add about
-  +0.01 for cycle-2 NDMI recovery at both areas, but no more than a second
-  scene does.
+  NDMI recovery is +0.005 (n.s.) with §29's folds and +0.009 to +0.010
+  under three shuffled fold assignments, but +0.001 on the Jul 5 cells;
+  `sierra_nf` +0.007 to +0.015, every CI above 0. So beyond one June 2018
+  Landsat scene the 2018 traits add up to about +0.01 for cycle-2 NDMI
+  recovery (NEON +0.001 to +0.010, `sierra_nf` +0.007 to +0.015), but no
+  more than a second scene does.
 - **Caveats:** emulated retrievals; the 2013 VSWIR dates span May–June
   while L′ reaches August; the 2018 leg is one area; fold-assignment
-  variability of ±0.006 (and up to 0.014 for the cycle-2 contrast) on top
-  of the bootstrap CIs.
+  variability of up to 0.006 (and up to 0.009 for the cycle-2 contrast) on
+  top of the bootstrap CIs.
 
 ### 32. Does a more flexible model close the gap or absorb the trait gain? (`hls_results/model_capacity/`)
 
@@ -2373,93 +2568,113 @@ with hgb, as in the other sections, for every learner.
   2 (§4, §21), pooled and within elevation quartiles.
 - `forward`: within cycle 2 (§11), Env+S | +Leg | +T18 | +Leg+T18.
 
-hgb reproduces the earlier numbers: +0.065 / +0.089 for Env+S+T (§2),
-+0.038 / +0.025 for Tres over ASO (§5), +0.035 / +0.019 for T18 beyond Leg
+hgb reproduces the earlier numbers: +0.057 / +0.087 for Env+S+T (§6),
++0.034 / +0.024 for Tres over ASO (§5), +0.034 / +0.020 for T18 beyond Leg
 (§11).
 
-**Cycle 1, no lidar** (NEON 44,079 cells, `sierra_nf` 58,676; stress
-response 36,646 / 55,511). ΔR², bold where the 95% CI excludes 0:
+**Cycle 1, no lidar** (NEON 44,079 cells, `sierra_nf` 58,676, for both
+responses; under the old gamma SPEI stress response had 36,646 / 55,511).
+ΔR², bold where the 95% CI excludes 0:
 
 | NEON / `sierra_nf` | hgb | hgb_tuned | mlp |
 |---|---|---|---|
-| NDMI recovery, Env+S R² | 0.683 / 0.529 | 0.693 / 0.544 | 0.664 / 0.502 |
-| Env+S, − hgb | – | **+0.010** / **+0.016** | **−0.019** / **−0.027** |
-| +T | **+0.065** / **+0.089** | **+0.070** / **+0.091** | **+0.076** / **+0.110** |
-| +Tres | **+0.046** / **+0.070** | **+0.052** / **+0.072** | **+0.052** / **+0.076** |
-| Env+S+T\|hgb − Env+S of this learner | – | **+0.055** / **+0.073** | **+0.084** / **+0.115** |
-| Env+S+Tres\|hgb − Env+S of this learner | – | **+0.036** / **+0.054** | **+0.065** / **+0.097** |
-| Stress response, Env+S R² | 0.705 / 0.490 | 0.719 / 0.528 | 0.692 / 0.460 |
-| Env+S, − hgb | – | **+0.013** / **+0.038** | **−0.014** / **−0.030** |
-| +T | **+0.022** / **+0.055** | **+0.029** / **+0.068** | **+0.029** / **+0.091** |
-| +Tres | **+0.014** / **+0.042** | **+0.017** / **+0.052** | +0.005 / **+0.057** |
-| Env+S+T\|hgb − Env+S of this learner | – | **+0.009** / **+0.017** | **+0.036** / **+0.085** |
-| Env+S+Tres\|hgb − Env+S of this learner | – | +0.001 / +0.004 | **+0.028** / **+0.072** |
+| NDMI recovery, Env+S R² | 0.695 / 0.533 | 0.704 / 0.544 | 0.665 / 0.505 |
+| Env+S, − hgb | – | **+0.010** / **+0.011** | **−0.030** / **−0.028** |
+| +T | **+0.057** / **+0.087** | **+0.062** / **+0.091** | **+0.080** / **+0.109** |
+| +Tres | **+0.039** / **+0.070** | **+0.045** / **+0.079** | **+0.044** / **+0.075** |
+| Env+S+T\|hgb − Env+S of this learner | – | **+0.047** / **+0.075** | **+0.087** / **+0.115** |
+| Env+S+Tres\|hgb − Env+S of this learner | – | **+0.029** / **+0.059** | **+0.069** / **+0.099** |
+| Stress response, Env+S R² | 0.710 / 0.444 | 0.721 / 0.468 | 0.689 / 0.419 |
+| Env+S, − hgb | – | **+0.011** / **+0.024** | **−0.021** / **−0.024** |
+| +T | **+0.021** / **+0.065** | **+0.029** / **+0.085** | **+0.040** / **+0.093** |
+| +Tres | **+0.014** / **+0.051** | **+0.018** / **+0.070** | +0.006 / **+0.057** |
+| Env+S+T\|hgb − Env+S of this learner | – | **+0.010** / **+0.041** | **+0.042** / **+0.089** |
+| Env+S+Tres\|hgb − Env+S of this learner | – | +0.003 / **+0.027** | **+0.035** / **+0.075** |
 
 **Cycle 1, over ASO lidar** (NEON 29,004 cells, `sierra_nf` 48,731; gains over
 Env+S+L):
 
 | NEON / `sierra_nf` | hgb | hgb_tuned | mlp |
 |---|---|---|---|
-| NDMI recovery, Env+S+L − hgb | – | **+0.012** / **+0.020** | **−0.031** / −0.007 |
-| +T | **+0.056** / **+0.037** | **+0.059** / **+0.038** | **+0.066** / **+0.043** |
-| +Tres | **+0.038** / **+0.025** | **+0.041** / **+0.027** | **+0.035** / **+0.012** |
-| Env+S+L+Tres\|hgb − Env+S+L of this learner | – | **+0.027** / +0.005 | **+0.070** / **+0.032** |
-| Stress response, Env+S+L − hgb | – | **+0.010** / **+0.040** | −0.003 / +0.001 |
-| +T | **+0.033** / **+0.035** | **+0.043** / **+0.043** | **+0.052** / **+0.045** |
-| +Tres | **+0.024** / **+0.021** | **+0.037** / **+0.031** | **+0.025** / +0.011 [−0.000, 0.022] |
-| Env+S+L+Tres\|hgb − Env+S+L of this learner | – | **+0.014** / **−0.019** | **+0.027** / **+0.020** |
+| NDMI recovery, Env+S+L − hgb | – | **+0.014** / **+0.016** | **−0.029** / **−0.010** |
+| +T | **+0.052** / **+0.036** | **+0.053** / **+0.036** | **+0.065** / **+0.039** |
+| +Tres | **+0.034** / **+0.024** | **+0.034** / **+0.028** | **+0.036** / **+0.021** |
+| Env+S+L+Tres\|hgb − Env+S+L of this learner | – | **+0.020** / **+0.009** | **+0.062** / **+0.035** |
+| Stress response, Env+S+L − hgb | – | **+0.017** / **+0.037** | **−0.021** / **−0.012** |
+| +T | **+0.048** / **+0.046** | **+0.046** / **+0.051** | **+0.060** / **+0.053** |
+| +Tres | **+0.027** / **+0.031** | **+0.031** / **+0.034** | **+0.029** / **+0.021** |
+| Env+S+L+Tres\|hgb − Env+S+L of this learner | – | +0.010 / −0.006 | **+0.048** / **+0.043** |
 
 **Cross-drought transfer** (environment only, cycle 1 → cycle 2; NEON 24,342
 cells, `sierra_nf` 20,089; pooled R² and Spearman ρ):
 
 | NEON / `sierra_nf` | hgb | hgb_tuned | mlp |
 |---|---|---|---|
-| NDMI recovery R² | −0.42 / −2.68 | −0.45 / −3.06 | −4.70 / −13.9 |
-| NDMI recovery ρ | +0.22 / −0.07 | +0.24 / −0.08 | −0.34 / −0.38 |
-| NIRv recovery ρ | +0.41 / −0.22 | +0.44 / −0.26 | +0.41 / −0.38 |
-| NDMI resilience ρ | −0.39 / −0.36 | −0.33 / −0.37 | −0.29 / −0.55 |
-| NDMI recovery ρ within elevation quartiles | +0.15, −0.14, +0.26, +0.27 / +0.18, +0.17, +0.19, +0.29 | +0.16, −0.17, +0.25, +0.31 / +0.21, +0.19, +0.16, +0.28 | −0.01, −0.20, +0.16, +0.16 / −0.24, +0.18, −0.05, −0.01 |
+| NDMI recovery R² | −0.95 / −3.89 | −0.99 / −3.11 | −730 / −23.2 |
+| NDMI recovery ρ | +0.14 / −0.12 | +0.17 / −0.08 | +0.49 / −0.16 |
+| NIRv recovery ρ | +0.31 / −0.26 | +0.28 / −0.29 | +0.61 / +0.18 |
+| NDMI resilience ρ | −0.36 / −0.31 | −0.34 / −0.34 | +0.05 / +0.00 |
+| NDMI recovery ρ within elevation quartiles | +0.18, −0.14, +0.27, +0.25 / +0.11, +0.18, +0.19, +0.31 | +0.20, −0.12, +0.26, +0.25 / +0.17, +0.21, +0.18, +0.37 | −0.13, −0.00, +0.18, +0.18 / −0.22, +0.14, +0.14, +0.33 |
 
 **Within cycle 2** (§11 cells). Leg and T18 gains are much the same under
 every learner:
 
 | NEON / `sierra_nf` | hgb | hgb_tuned | mlp |
 |---|---|---|---|
-| NDMI recovery, Env+S − hgb | – | +0.001 / −0.003 | **−0.056** / **−0.060** |
-| +Leg | **+0.063** / **+0.151** | **+0.066** / **+0.160** | **+0.084** / **+0.162** |
-| +T18 | **+0.065** / **+0.105** | **+0.064** / **+0.115** | **+0.082** / **+0.133** |
-| +T18 beyond Leg | **+0.035** / **+0.019** | **+0.029** / **+0.020** | **+0.031** / **+0.032** |
-| NIRv recovery, +T18 beyond Leg | **+0.032** / **+0.028** | **+0.039** / **+0.030** | **+0.033** / **+0.033** |
-| NDMI resilience, +T18 beyond Leg | **+0.018** / **+0.015** | **+0.030** / **+0.020** | **+0.037** / **+0.018** |
+| NDMI recovery, Env+S − hgb | – | +0.009 / +0.001 | **−0.055** / **−0.061** |
+| +Leg | **+0.067** / **+0.150** | **+0.061** / **+0.154** | **+0.084** / **+0.162** |
+| +T18 | **+0.070** / **+0.105** | **+0.065** / **+0.114** | **+0.084** / **+0.140** |
+| +T18 beyond Leg | **+0.034** / **+0.020** | **+0.033** / **+0.021** | **+0.032** / **+0.039** |
+| NIRv recovery, +T18 beyond Leg | **+0.031** / **+0.025** | **+0.043** / **+0.032** | **+0.036** / **+0.033** |
+| NDMI resilience, +T18 beyond Leg | **+0.017** / **+0.012** | **+0.025** / **+0.017** | **+0.029** / **+0.018** |
 
-Tuning changes cycle-2 Env+S by −0.003 to +0.007.
+Tuning changes cycle-2 Env+S by −0.007 to +0.009.
 
 **Reading.**
 - **For recovery the shortfall is missing information, not model
   capacity.**
-  - Tuned boosting lifts Env+S by only +0.010 / +0.016 for NDMI recovery
-    (≤ 0.02), and by nothing in cycle 2.
-  - The MLP is worse than the default model everywhere.
+  - Tuned boosting lifts Env+S by only +0.010 / +0.011 for NDMI recovery
+    (≤ 0.02), and by nothing in cycle 2 (+0.009 [−0.001, 0.024] / +0.001).
+  - The MLP is worse than the default model everywhere, now including the
+    ASO stress-response ladders (−0.021 / −0.012).
   - Every trait and residual-trait gain excludes 0 under every learner, at
     both areas, without and with lidar. Traits on the default model still
-    beat the tuned learner without them (+0.055 / +0.073; residual traits
-    +0.036 / +0.054).
-  - No learner makes the environment-only transfer work: level fails, the
-    resilience ranking reverses, and the `sierra_nf` recovery ranking stays
-    near 0 pooled with the same within-elevation skill (§21).
-- **For stress response a better learner does help, at `sierra_nf`.**
-  Tuning adds +0.038 to Env+S (+0.040 over lidar), and there the residual
-  traits on the default model no longer beat the tuned learner without them
-  (+0.004 without lidar; −0.019 over lidar). Within the tuned learner the
-  trait gains are larger (+Tres +0.052 / +0.031 over lidar), so the gain
-  survives; stress-response gains should be quoted with the tuned learner.
+    beat the tuned learner without them (+0.047 / +0.075; residual traits
+    +0.029 / +0.059; over ASO, residual traits +0.020 / +0.009, both CIs
+    above 0).
+  - No learner makes the environment-only transfer work. Level fails, and
+    more badly than under the gamma SPEI (hgb R² −0.95 / −3.89, was
+    −0.42 / −2.68). With both boosting learners the resilience ranking
+    reverses, and the `sierra_nf` recovery ranking stays near 0 or below
+    pooled (−0.12 / −0.08) with the same within-elevation skill (§21).
+  - **The MLP transfer changed character.** Its level collapses (NEON R²
+    −730), while its pooled NEON rankings turn positive (NDMI recovery
+    +0.49, NIRv +0.61; it was −0.34 / +0.41) and its resilience ranking no
+    longer reverses (+0.05 / +0.00). Within elevation quartiles its
+    NDMI-recovery ranking is no better than boosting (−0.13 to +0.18 at
+    NEON), so the pooled gain comes from ranking whole elevation bands.
+    A likely reason is the SPEI4 drought-forcing feature. Under the gamma
+    fit it was missing in the record-dry 14% of NEON cycle-1 cells; now
+    those cells carry finite, very negative values (cycle-1 median −2.6
+    against −1.3 in 2020–22), and §44 finds no cycle-2 cell inside the
+    cycle-1 area of applicability. The MLP extrapolates along such a
+    feature, while trees level off.
+- **For stress response a better learner helps, most at `sierra_nf`.**
+  Tuning adds +0.024 to Env+S there (+0.037 over lidar), less than under
+  the gamma SPEI (+0.038 / +0.040). The residual traits on the default
+  model now still beat the tuned learner without them (+0.027 [0.018,
+  0.037]; it was +0.004, n.s.), and over lidar the two tie (−0.006
+  [−0.013, 0.002]; it was −0.019). Within the tuned learner the trait gains
+  are larger (+Tres +0.070 / +0.034 over lidar), so the gain survives;
+  stress-response gains should still be quoted with the tuned learner.
 - **The MLP** gives the largest trait gains (+T), because it extracts least
   from Env+S. Its residual-trait gains are weakest: n.s. for NEON stress
-  response and borderline over lidar at `sierra_nf`, but it is the weakest
-  learner on every response.
+  response (+0.006 [−0.004, 0.014]). Over lidar at `sierra_nf` it is now
+  +0.021 [0.010, 0.032], no longer borderline. It is the weakest learner on
+  every response.
 - **Caveats:** a small tuning grid; one inner split per fold; Tres
-  residualized with hgb for every learner; no deep tabular models; two runs
-  ran concurrently, which affects timing, not results.
+  residualized with hgb for every learner; no deep tabular models; the
+  runs ran concurrently, which affects timing, not results.
 
 ### 33. Does the Tahoe-box structural-carbon direction survive a Landsat scene? (`hls_results/spaceborne_only/carbon_stanislaus/`)
 
@@ -2500,32 +2715,33 @@ brackets; bold where every CI excludes 0):
 
 | Residual trait | on Env+S | + Jun 28 scene | + 2013 composites | + Jun 12 scene |
 |---|---|---|---|---|
-| **Lignin** | **−0.109** (−0.105 to −0.109) | **−0.090** (−0.086 to −0.090) | **−0.084** (−0.078 to −0.084) | **−0.108** |
-| **Cellulose** | **−0.116** (−0.116 to −0.119) | **−0.095** (−0.095 to −0.099) | **−0.092** (−0.092 to −0.095) | **−0.117** |
-| Fiber | **−0.081** | **−0.067** | **−0.063** | |
-| Nitrogen | +0.025 (+0.021 to +0.025; CI touches 0 under two) | +0.016 (n.s.) | +0.016 (n.s.) | +0.017 (n.s.) |
-| LMA | +0.023 (n.s.) | **+0.028** (+0.028 to +0.033; wrong sign, lower bounds +0.001 to +0.007) | **+0.033** (wrong sign) | +0.025 (n.s.) |
+| **Lignin** | **−0.110** (−0.103 to −0.110) | **−0.088** (−0.084 to −0.088) | **−0.085** (−0.079 to −0.085) | **−0.109** |
+| **Cellulose** | **−0.117** (−0.117 to −0.119) | **−0.097** (−0.097 to −0.099) | **−0.094** (−0.094 to −0.096) | **−0.116** |
+| Fiber | **−0.084** | **−0.069** | **−0.061** | |
+| Nitrogen | +0.025 (+0.022 to +0.025; CI touches 0 under two) | +0.015 (n.s.) | +0.017 (n.s.) | +0.017 (n.s.) |
+| LMA | +0.023 (n.s.) | **+0.030** (+0.029 to +0.032; wrong sign, lower bounds +0.002 to +0.006) | **+0.034** (wrong sign) | +0.025 (n.s.) |
 
 - **The structural-carbon direction survives the Landsat bands in the
   Tahoe box.** It survives under every fold assignment, with either Landsat
-  base. Beyond the scene the box keeps 83% of the lignin ρ and 82% of the
+  base. Beyond the scene the box keeps 80% of the lignin ρ and 83% of the
   cellulose ρ.
 - In the Yosemite box, cycle 1 (§24, the same model, the Jun 21 scene
   nine days after the flight), the fractions kept are:
-  - NEON: lignin −0.166 → −0.108 (65%), cellulose −0.154 → −0.125 (81%);
-  - `sierra_nf`: lignin −0.185 → −0.132 (71%), cellulose −0.163 → −0.122
-    (75%).
+  - NEON: lignin −0.173 → −0.115 (66%), cellulose −0.151 → −0.126 (83%);
+  - `sierra_nf`: lignin −0.193 → −0.137 (71%), cellulose −0.165 → −0.122
+    (74%).
 
-  The Tahoe direction starts weaker but loses proportionally less.
+  The Tahoe direction starts weaker. It loses proportionally less lignin
+  than either Yosemite-box area, and as much cellulose as NEON.
 - The Jun 28 scene is 24 days after the flight, so it is a weaker control
   than the nine-day Yosemite-box scenes. The two composites, which span June
-  to September, remove a little more (lignin −0.084, cellulose −0.092).
+  to September, remove a little more (lignin −0.085, cellulose −0.094).
 - N keeps no direction. LMA has a weak wrong-sign one (+0.03), as in §30.
 - **NIRv recovery** is weaker throughout:
-  - lignin −0.046 on Env+S, −0.033 (−0.029 to −0.033, CIs exclude 0)
+  - lignin −0.047 on Env+S, −0.031 (−0.027 to −0.031, CIs exclude 0)
     beyond the scene, and −0.016 (n.s. under every assignment) beyond the
     composites;
-  - cellulose −0.062, −0.045 and −0.030 (−0.030 to −0.034), every CI
+  - cellulose −0.061, −0.045 and −0.031 (−0.031 to −0.034), every CI
     excluding 0.
 
 **Reading.** In cycle 1 the Tahoe box keeps the lignin and cellulose →
@@ -2633,15 +2849,17 @@ splits, 95% CI, per-split range):
 
 | ΔR² | NDMI recovery | NIRv recovery | NDMI resistance |
 |---|---|---|---|
-| +Leg over Env+S, NEON | **+0.072** [0.057, 0.094] (0.065–0.078) | **+0.071** | **+0.097** |
-| +Leg over Env+S, `sierra_nf` | **+0.157** [0.135, 0.179] (0.150–0.163) | **+0.103** | **+0.086** |
-| **+T18 over Env+S+Leg, NEON** | **+0.032** [0.024, 0.041] (0.029–0.039) | **+0.034** [0.027, 0.042] | **+0.024** [0.018, 0.031] |
-| **+T18 over Env+S+Leg, `sierra_nf`** | **+0.021** [0.015, 0.028] (0.016–0.027) | **+0.029** [0.022, 0.037] | **+0.022** [0.015, 0.030] |
+| +Leg over Env+S, NEON | **+0.068** [0.055, 0.084] (0.059–0.074) | **+0.067** | **+0.095** |
+| +Leg over Env+S, `sierra_nf` | **+0.159** [0.138, 0.182] (0.156–0.164) | **+0.107** | **+0.082** |
+| **+T18 over Env+S+Leg, NEON** | **+0.032** [0.024, 0.042] (0.027–0.040) | **+0.035** [0.028, 0.043] | **+0.021** [0.016, 0.027] |
+| **+T18 over Env+S+Leg, `sierra_nf`** | **+0.023** [0.018, 0.029] (0.019–0.033) | **+0.029** [0.021, 0.037] | **+0.018** [0.012, 0.025] |
 
-Env+S R² for NDMI recovery is 0.593 (NEON) and 0.486 (`sierra_nf`). Every
-per-split CI excludes 0 as well; the lowest per-split lower bound is
-+0.008. These gains match §11 under the default learner and folds (T18
-beyond Leg +0.035 / +0.019).
+Env+S R² for NDMI recovery is 0.600 (NEON) and 0.481 (`sierra_nf`). Every
+per-split CI for NDMI and NIRv recovery excludes 0 as well (lowest
+per-split lower bound +0.011). For `sierra_nf` NDMI resistance one split
+(seed 11: +0.007 [−0.004, 0.020]) touches 0; the average passes. These
+gains match §11 under the default learner and folds (T18 beyond Leg
++0.034 / +0.020).
 
 **Directions**, NDMI recovery (average over the five splits; bold where
 the CI of the average excludes 0):
@@ -2649,20 +2867,20 @@ the CI of the average excludes 0):
 | Residual ρ, NEON / `sierra_nf` | Nitrogen | LMA | Lignin | Cellulose |
 |---|---|---|---|---|
 | standardized, not residualized | **+0.30** / **+0.38** | **−0.31** / **−0.36** | **−0.23** / **−0.35** | **−0.12** / **−0.24** |
-| on Env+S | **+0.23** / **+0.23** | **−0.24** / **−0.23** | **−0.16** / **−0.23** | **−0.06** / **−0.16** |
-| on Env+S+L1 | **+0.12** / **+0.12** | **−0.12** / **−0.13** | **−0.09** / **−0.12** | **−0.05** / **−0.08** |
+| on Env+S | **+0.23** / **+0.23** | **−0.24** / **−0.23** | **−0.16** / **−0.23** | **−0.06** / **−0.15** |
+| on Env+S+L1 | **+0.12** / **+0.12** | **−0.12** / **−0.13** | **−0.09** / **−0.12** | **−0.05** / **−0.07** |
 | on Env+S+Leg | **+0.17** / **+0.15** | **−0.18** / **−0.15** | **−0.10** / **−0.14** | −0.02 [−0.05, 0.00] / **−0.08** |
 | on Env+S+Leg+L1 | **+0.10** / **+0.09** | **−0.11** / **−0.10** | **−0.07** [−0.09, −0.04] / **−0.09** | −0.02 [−0.05, 0.00] / **−0.06** [−0.08, −0.02] |
 
 - Per-split ranges are within ±0.01 of the average.
 - Every direction keeps its cycle-1 sign under every base at both sites,
   and every CI excludes 0 except one case: **NEON cellulose once the
-  legacy is in the base** (−0.015 to −0.031 across splits; the CI
-  touches 0 under every split).
-- Lignin passes under all four bases at both sites (−0.066 [−0.093, −0.042]
+  legacy is in the base** (−0.011 to −0.031 across splits; the CI
+  includes 0 under four of the five).
+- Lignin passes under all four bases at both sites (−0.068 [−0.094, −0.043]
   and −0.089 [−0.112, −0.061] on the strictest).
 - NIRv recovery: every direction, cellulose included, passes under every
-  base at NEON (cellulose −0.041 on Env+S+Leg+L1).
+  base at NEON (cellulose −0.040 on Env+S+Leg+L1).
 - A direction test that requires both lignin and cellulose beyond legacy
   and Landsat would fail at NEON. One on lignin alone, or on Env+S+L1 (no
   legacy), passes at both sites.
@@ -2671,27 +2889,30 @@ the CI of the average excludes 0):
 
 | Rank ρ, Env+S → Env+S+T | NEON, NDMI recovery | NEON, NIRv recovery | `sierra_nf`, NDMI recovery | `sierra_nf`, NIRv recovery |
 |---|---|---|---|---|
-| pooled | +0.26 → +0.27 | +0.34 → **+0.54** | +0.00 → **+0.12** | −0.22 → −0.16 |
-| elevation q1 | +0.25 → +0.31 | +0.10 → +0.27 | +0.16 → +0.15 | −0.10 → −0.13 |
-| q2 | −0.08 → −0.03 | −0.09 → +0.07 | +0.21 → +0.22 | −0.06 → −0.05 |
-| q3 | +0.24 → +0.34 | −0.09 → +0.06 | +0.24 → +0.37 | +0.00 → +0.08 |
-| q4 | +0.22 → +0.35 | −0.04 → +0.14 | +0.27 → **+0.51** | −0.12 → −0.05 |
+| pooled | +0.22 → **+0.30** | +0.33 → +0.37 | −0.11 → +0.00 | −0.24 → −0.14 |
+| elevation q1 | +0.28 → +0.37 | +0.21 → +0.35 | +0.12 → +0.03 | −0.22 → −0.19 |
+| q2 | −0.03 → +0.04 | −0.03 → +0.02 | +0.16 → +0.20 | −0.20 → −0.09 |
+| q3 | +0.24 → +0.39 | −0.08 → +0.10 | +0.14 → +0.33 | −0.03 → +0.13 |
+| q4 | +0.20 → +0.34 | −0.01 → −0.10 | +0.26 → **+0.40** | −0.05 → +0.12 |
 
 - At `sierra_nf` the §21 pattern reappears with the tuned learner and the
-  elevation-only cutpoints. NDMI recovery ranks at about 0 pooled and at
-  +0.16 to +0.27 within every quartile; the traits raise the upper two
-  quartiles to +0.37 and +0.51.
-- NIRv recovery does not transfer at `sierra_nf`, pooled or within
-  quartiles (as in §21).
+  elevation-only cutpoints. NDMI recovery ranks in reverse pooled (−0.11)
+  and at +0.12 to +0.26 within every quartile; the traits raise the upper
+  two quartiles to +0.33 and +0.40, but not the lowest (+0.03).
+- NIRv recovery does not transfer at `sierra_nf` pooled, nor within
+  quartiles without traits (as in §21); with traits the upper two
+  quartiles reach +0.13 and +0.12.
 - At NEON the tuned learner transfers the environment better than the
-  default one (pooled NDMI recovery +0.26, against +0.20 in §11). Pooled,
-  the traits then add little for NDMI recovery (+0.27; §11: +0.20 → +0.33).
-  Within three of the four quartiles they still add +0.06 to +0.13.
-  NEON's second quartile ranks about 0 with or without traits.
+  default one (pooled NDMI recovery +0.22, against +0.14 in §11). Pooled,
+  the traits add +0.08 for NDMI recovery (+0.30; §11: +0.14 → +0.29), and
+  +0.07 to +0.15 within every quartile. NEON's second quartile ranks about
+  0 with or without traits.
 
 **Reading.** Under the averaged-over-splits rule, the pilot sites pass the
-skill part for every target: the 2018 traits add +0.021 to +0.034 beyond
-climate, structure and the first drought's legacy, and every split agrees.
+skill part for every target: the 2018 traits add +0.018 to +0.035 beyond
+climate, structure and the first drought's legacy. Every split agrees for
+both recovery targets; for `sierra_nf` NDMI resistance one of the five
+split CIs touches 0.
 The directions keep their signs. Their size depends on the residual base:
 legacy or a Landsat scene each remove a quarter to
 two thirds of ρ on Env+S, and together more. Under the strictest base cellulose fails at NEON. The exact
@@ -2705,7 +2926,8 @@ test.
 
 The block bootstrap holds the five CV folds fixed. §31 showed that
 shuffling 1 km blocks into folds differently can move a single contrast by
-up to ±0.006, and §29's NEON control by 0.013, more than its CI shows. This
+up to 0.006, and §29's NEON control from +0.005 to +0.010, more than its CI
+shows. This
 section reruns the earlier contrasts that sit within about 0.015 of 0. Each
 gets three shuffled fold assignments (`--fold-seed` 1–3) beside the
 default, on the same cells. A contrast is called **robust** if its CI
@@ -2731,33 +2953,38 @@ Each was run with `--fold-seed` and `--tag _fold<s>_<aoi>`.
 
 | Contrast (section) | NEON | `sierra_nf` |
 |---|---|---|
-| VSWIR − Landsat scene, date for date, EMIT-like (§23) | **+0.009 to +0.012** | **+0.008 to +0.012** |
-| same, 30 m (sbg_lo) / native | **+0.019 to +0.021** / **+0.022 to +0.025** | **+0.020 to +0.024** / **+0.032 to +0.035** |
-| EMIT-like − two Landsat composites (§23) | −0.003 to −0.005 (tie) | −0.002 to −0.005 (tie) |
-| structural carbon beyond the Landsat scene, EMIT-like / 30 m (§24) | **+0.009 to +0.010** / **+0.013 to +0.015** | **+0.005 to +0.009** / **+0.008 to +0.012** |
-| same, beyond Landsat-emulated structural carbon (§24) | **+0.006** / **+0.009 to +0.011** | −0.002 to −0.004 / −0.001 to +0.002 (n.s.) |
-| AVIRIS change on top of Env+S + Landsat change, NDMI recovery (§3) | **+0.006 to +0.008** | **+0.009 to +0.011** |
-| same, NDMI resilience / NIRv recovery / NIRv resilience | **+0.010 to +0.013** / **+0.009 to +0.012** / **+0.006 to +0.008** | **+0.007 to +0.010** / **+0.007 to +0.009** / **+0.006 to +0.007** |
-| same, lidar mortality fraction | +0.015 to +0.031 (CI touches 0 under two; +0.021 to +0.030 before the gridding fix of §41) | – |
-| residual traits over lidar, NDMI resistance: 2013 trees / LVIS / ASO (§5) | +0.003 to +0.011 / **+0.013 to +0.017** / +0.005 to +0.010 (CI touches 0 under two) | ASO **+0.010 to +0.014** |
-| same, NDMI resilience | −0.004 to −0.010 / **+0.028 to +0.033** / **+0.015 to +0.018** | **+0.011 to +0.015** |
-| same, NDMI stress response | **+0.008 to +0.028** (CI touches 0 under three) / **+0.019 to +0.024** / **+0.016 to +0.024** | **+0.018 to +0.021** |
-| neighbour baseline B0: +Tres over Env+S+B0, resistance / recovery / resilience / stress response (§17) | **+0.010 to +0.012** / **+0.042 to +0.044** / **+0.036 to +0.040** / **+0.008 to +0.011** | **+0.030 to +0.035** / **+0.070 to +0.073** / **+0.041 to +0.044** / **+0.037 to +0.039** |
-| 2018 traits beyond legacy, cycle 2: NDMI recovery / resistance / resilience (§11) | **+0.025 to +0.035** / **+0.015 to +0.023** / **+0.014 to +0.025** | **+0.016 to +0.024** / **+0.013 to +0.020** / **+0.010 to +0.017** |
-| same, NIRv recovery / resistance / resilience | **+0.028 to +0.033** / **+0.014 to +0.021** / **+0.015 to +0.019** | **+0.026 to +0.030** / **+0.028 to +0.042** / **+0.038 to +0.041** |
-| skill kept without lidar, R²(Env+S+Ŝ+T) / R²(Env+S+L+T) (§15) | 0.94–1.01 (ASO 0.94–0.96, LVIS 0.95–1.01, 2013 trees 0.95–1.01) | ASO 0.92–0.96 |
+| VSWIR − Landsat scene, date for date, EMIT-like (§23) | **+0.007 to +0.009** | **+0.008 to +0.011** |
+| same, 30 m (sbg_lo) / native | **+0.016 to +0.018** / **+0.019 to +0.022** | **+0.021 to +0.023** / **+0.032 to +0.034** |
+| EMIT-like − two Landsat composites (§23) | −0.005 to −0.008 (tie; CI below 0 under one) | −0.002 to −0.005 (tie) |
+| native − two Landsat composites (§23) | +0.006 to +0.008 (CI touches 0 under two) | **+0.018 to +0.020** |
+| structural carbon beyond the Landsat scene, EMIT-like / 30 m (§24) | **+0.009 to +0.010** / **+0.012 to +0.014** | **+0.005 to +0.009** / **+0.009 to +0.012** |
+| same, beyond Landsat-emulated structural carbon (§24) | **+0.005 to +0.007** / **+0.009 to +0.010** | −0.004 to +0.001 / −0.000 to +0.004 (n.s. except under one assignment each) |
+| AVIRIS change on top of Env+S + Landsat change, NDMI recovery (§3) | **+0.005 to +0.006** | **+0.009 to +0.010** |
+| same, NDMI resilience / NIRv recovery / NIRv resilience | **+0.009 to +0.011** / **+0.003 to +0.006** / **+0.004 to +0.007** | **+0.006 to +0.009** / **+0.006 to +0.008** / **+0.005 to +0.007** |
+| same, lidar mortality fraction | +0.017 to +0.029 (CI touches 0 under two; +0.021 to +0.030 before the gridding fix of §41) | – |
+| residual traits over lidar, NDMI resistance: 2013 trees / LVIS / ASO (§5) | −0.002 to +0.006 / **+0.016 to +0.021** / +0.006 to +0.012 (CI touches 0 under one) | ASO **+0.012 to +0.014** |
+| same, NDMI resilience | −0.010 to +0.001 / **+0.023 to +0.026** / **+0.009 to +0.015** | **+0.012 to +0.015** |
+| same, NDMI stress response | **+0.018 to +0.031** / **+0.025 to +0.033** / **+0.021 to +0.027** | **+0.030 to +0.035** |
+| neighbour baseline B0: +Tres over Env+S+B0, resistance / recovery / resilience / stress response (§17) | **+0.009 to +0.011** / **+0.040 to +0.043** / **+0.034 to +0.036** / **+0.013 to +0.016** | **+0.029 to +0.036** / **+0.071 to +0.073** / **+0.041 to +0.045** / **+0.048 to +0.053** |
+| 2018 traits beyond legacy, cycle 2: NDMI recovery / resistance / resilience (§11) | **+0.022 to +0.034** / **+0.015 to +0.017** / **+0.012 to +0.020** | **+0.019 to +0.024** / **+0.013 to +0.019** / **+0.012 to +0.018** |
+| same, NIRv recovery / resistance / resilience | **+0.027 to +0.031** / **+0.015 to +0.020** / **+0.015 to +0.018** | **+0.024 to +0.026** / **+0.032 to +0.040** / **+0.038 to +0.041** |
+| skill kept without lidar, R²(Env+S+Ŝ+T) / R²(Env+S+L+T) (§15) | 0.94–1.02 (ASO 0.94–0.96, LVIS 0.95–1.00, 2013 trees 0.95–1.02) | ASO 0.93–0.96 |
 
 Notes on the table:
-- In the stress-response row the 2013-trees entry is not robust: the bold
-  marks only the LVIS and ASO entries.
+- Every run here uses the GEV SPEI (§54) and, for the 2013 trees, the
+  corrected 6,866-cell cohort of §41. Stress response now uses every cell
+  (§5, §17), which is why its `sierra_nf` entries rose.
+- The skill-kept row is computed from the `no_lidar_ladder` files after
+  the §15 rerun; `collect_fold_seeds.py -f no_lidar` gives 114 of 120
+  contrasts robust.
 - Medians of the spread (max − min over the four assignments) per family:
-  - 0.002–0.003 for the head-to-head, structural-carbon and
+  - 0.002–0.004 for the head-to-head, structural-carbon and
     trait-dynamics contrasts and the neighbour gains;
-  - 0.003–0.005 for the LVIS and ASO lidar checks;
-  - 0.006–0.008 for the cycle-2 gains, the no-lidar ladders and the
-    7,040-cell 2013-tree lidar check.
+  - 0.005 for the LVIS and ASO lidar checks;
+  - 0.006 for the cycle-2 gains and the no-lidar ladders;
+  - 0.010 for the 6,866-cell 2013-tree lidar check.
 
-  The largest spread among the quoted contrasts is 0.020: the stress
+  The largest spread among the quoted contrasts is 0.013: the stress
   response over the 2013 trees.
 
 **Reading.**
@@ -2771,19 +2998,26 @@ Notes on the table:
   - every cycle-2 gain of the 2018 traits beyond legacy;
   - with LVIS and ASO, the residual-trait gains over lidar for resilience
     and stress response, and for resistance except ASO at NEON;
-  - the no-lidar skill kept (0.92–1.01).
+  - **new:** the NEON stress-response gain over the 2013 lidar trees
+    (+0.018 to +0.031). Under the gamma SPEI it was the most fold-sensitive
+    entry (+0.028 with the default folds, +0.008 to +0.015 otherwise);
+  - the no-lidar skill kept (0.93–1.02).
 - **Fold-sensitive:**
-  - NEON stress response over the 2013 lidar trees: +0.028 with the default
-    folds, +0.008 to +0.015 otherwise;
-  - NDMI resistance over ASO at NEON: +0.005 to +0.010;
-  - the trait-change gain for the lidar mortality fraction.
+  - NDMI resistance over ASO at NEON: +0.006 to +0.012 (CI touches 0 under
+    one assignment, was two);
+  - the trait-change gain for the lidar mortality fraction;
+  - **new:** native AVIRIS against the two Landsat composites at NEON
+    (+0.006 to +0.008, CI touches 0 under two; §23 now calls it a tie). At
+    `sierra_nf` the same contrast is robust.
 
-  These were already the weakest entries of §5 and §3. The stress-response
-  and resistance gains over lidar rest on LVIS and on ASO at `sierra_nf`.
+  These were already among the weakest entries of §5, §3 and §23. The
+  resistance gain over lidar rests on LVIS and on ASO at `sierra_nf`.
 - **Unchanged ties and nulls:** the EMIT-like vs two-composite tie, the
   `sierra_nf` structural-carbon margin over Landsat-emulated carbon, and the
-  2013-tree resistance and resilience gains stay ties or nulls under every
-  assignment.
+  2013-tree resistance and resilience gains stay ties or nulls. A single
+  shuffled assignment puts each of the first two just past 0 (EMIT-like
+  −0.008 below the composites at NEON; `sierra_nf` −0.004 and +0.004); none
+  holds under the default folds.
 
 ### 37. A structural-carbon score under the averaged rule (`hls_results/forward_pilot_rule/`)
 
@@ -2809,26 +3043,26 @@ five splits, 95% CI):
 | Residual ρ of the score | NDMI recovery, NEON | NDMI recovery, `sierra_nf` | NIRv recovery, NEON | NIRv recovery, `sierra_nf` |
 |---|---|---|---|---|
 | standardized, not residualized | **−0.18** [−0.22, −0.14] | **−0.31** [−0.34, −0.27] | **−0.14** | **−0.09** |
-| on Env+S | **−0.12** [−0.15, −0.09] | **−0.21** [−0.23, −0.18] | **−0.11** | **−0.12** |
-| on Env+S+L1 | **−0.07** [−0.10, −0.05] | **−0.11** [−0.13, −0.07] | **−0.09** | **−0.08** |
-| on Env+S+Leg | **−0.07** [−0.09, −0.04] | **−0.12** [−0.14, −0.09] | **−0.08** | **−0.09** |
+| on Env+S | **−0.12** [−0.15, −0.09] | **−0.21** [−0.23, −0.18] | **−0.10** | **−0.12** |
+| on Env+S+L1 | **−0.07** [−0.10, −0.05] | **−0.10** [−0.13, −0.07] | **−0.09** | **−0.08** |
+| on Env+S+Leg | **−0.06** [−0.09, −0.04] | **−0.12** [−0.14, −0.09] | **−0.08** | **−0.09** |
 | on Env+S+Leg+L1 | **−0.05** [−0.07, −0.02] | **−0.08** [−0.10, −0.05] | **−0.07** [−0.10, −0.05] | **−0.07** [−0.09, −0.04] |
 
 On the strictest base (Env+S+Leg+L1), NDMI recovery:
 
 | ρ (95% CI) | NEON | `sierra_nf` |
 |---|---|---|
-| lignin | −0.066 [−0.093, −0.042] | −0.089 [−0.112, −0.061] |
-| cellulose | −0.022 [−0.053, 0.003] | −0.055 [−0.081, −0.024] |
-| score | **−0.046** [−0.074, −0.019] | **−0.077** [−0.102, −0.047] |
+| lignin | −0.068 [−0.094, −0.043] | −0.089 [−0.112, −0.061] |
+| cellulose | −0.022 [−0.052, 0.003] | −0.055 [−0.081, −0.024] |
+| score | **−0.046** [−0.075, −0.020] | **−0.077** [−0.103, −0.048] |
 
 - **The score passes on every base at both sites, for both recovery
   targets.** Every per-split CI excludes 0 as well. The weakest is NEON
-  NDMI recovery on the strictest base: per-split ρ −0.037 to −0.051, upper
-  bounds −0.009 to −0.024.
+  NDMI recovery on the strictest base: per-split ρ −0.036 to −0.053, upper
+  bounds −0.008 to −0.026.
 - It sits between its two traits: weaker than lignin alone and stronger
   than cellulose. At NEON the strictest-base margin from 0 (upper bound
-  −0.019) is smaller than lignin's (−0.042).
+  −0.020) is smaller than lignin's (−0.043).
 
 **Reading.** As a single statistic for structural carbon, the score
 passes where cellulose alone fails, at NEON beyond legacy. It keeps both
@@ -2913,10 +3147,10 @@ elevation strata recomputed from the conifer cells; files
 
 | ΔR², average over five splits (95% CI) | All cells | Conifer cells |
 |---|---|---|
-| +Leg over Env+S, NEON, NDMI recovery | +0.072 | +0.061 [0.048, 0.076] |
-| **+T18 over Env+S+Leg, NEON**: NDMI recovery / NIRv recovery / NDMI resistance | +0.032 / +0.034 / +0.024 | **+0.037** [0.024, 0.055] / **+0.034** / **+0.040** |
-| +Leg over Env+S, `sierra_nf`, NDMI recovery | +0.157 | +0.149 [0.128, 0.172] |
-| **+T18 over Env+S+Leg, `sierra_nf`**: NDMI recovery / NIRv recovery / NDMI resistance | +0.021 / +0.029 / +0.022 | **+0.026** [0.019, 0.034] / **+0.031** / **+0.020** |
+| +Leg over Env+S, NEON, NDMI recovery | +0.068 | +0.058 [0.045, 0.075] |
+| **+T18 over Env+S+Leg, NEON**: NDMI recovery / NIRv recovery / NDMI resistance | +0.032 / +0.035 / +0.021 | **+0.035** [0.025, 0.047] / **+0.035** / **+0.041** |
+| +Leg over Env+S, `sierra_nf`, NDMI recovery | +0.159 | +0.151 [0.131, 0.173] |
+| **+T18 over Env+S+Leg, `sierra_nf`**: NDMI recovery / NIRv recovery / NDMI resistance | +0.023 / +0.029 / +0.018 | **+0.025** [0.018, 0.033] / **+0.027** / **+0.021** |
 
 | Residual ρ on Env+S+Leg+L1, NDMI recovery | All cells, NEON / `sierra_nf` | Conifer cells, NEON / `sierra_nf` |
 |---|---|---|
@@ -2931,19 +3165,20 @@ elevation strata recomputed from the conifer cells; files
   legacy, which fails on all cells. The cells that the filter removes at
   NEON (oak and foothill pine woodland, chaparral and riparian, 29%) are
   where cellulose loses its direction.
-- The skill part passes as before. The 2018 traits add +0.020 to +0.040
-  beyond legacy, every split agreeing, as much as on all cells or more.
+- The skill part passes as before. The 2018 traits add +0.021 to +0.041
+  beyond legacy, every split agreeing, about as much as on all cells or
+  more.
 - **Transfer** (rank ρ of NDMI recovery, Env+S → Env+S+T):
-  - NEON pooled goes from +0.26 → +0.27 on all cells to −0.09 → +0.09 on
+  - NEON pooled goes from +0.22 → +0.30 on all cells to −0.10 → +0.05 on
     conifer cells.
-  - Within the conifer quartiles NEON gives −0.05 → +0.04, +0.16 → +0.34,
-    +0.27 → +0.43 and +0.38 → +0.52.
-  - `sierra_nf` pooled goes from +0.00 → +0.12 to −0.11 → +0.05.
-  - Within its quartiles `sierra_nf` gives +0.25 → +0.13, +0.16 → +0.22,
-    +0.20 → +0.37 and +0.30 → +0.46.
+  - Within the conifer quartiles NEON gives +0.06 → +0.09, +0.14 → +0.29,
+    +0.35 → +0.48 and +0.36 → +0.47.
+  - `sierra_nf` pooled goes from −0.11 → +0.00 to −0.08 → +0.02.
+  - Within its quartiles `sierra_nf` gives +0.17 → +0.07, +0.10 → +0.20,
+    +0.18 → +0.39 and +0.29 → +0.41.
   - As in §21 and §35, the transfer ranks within elevation bands better
     than pooled. On conifer cells the traits raise every quartile except
-    the lowest.
+    the lowest at `sierra_nf`.
 
 **Computation.** Independent fits (fold assignments × feature sets in
 `ladder_splits`, and the trait residuals of `--rule`) now run in worker
@@ -3021,7 +3256,7 @@ whether the directions of the §35 rule hold there.
 - Pooled: both pilots together, strata and 1 km blocks kept apart by site,
   blocks resampled jointly.
 - The `all` rows reproduce §38 to the last digit (score on Env+S+Leg+L1,
-  NDMI recovery: NEON −0.0743, `sierra_nf` −0.0835).
+  NDMI recovery: NEON −0.0742, `sierra_nf` −0.0827).
 - In `upper`, strata with fewer than 100 cells drop out: 7 strata (3,797
   cells) remain at NEON and 5 (4,299) at `sierra_nf`.
 
@@ -3030,35 +3265,35 @@ splits, 95% CI; range over the splits):
 
 | Cells | NDMI recovery | NIRv recovery |
 |---|---|---|
-| NEON, all conifer | −0.074 [−0.102, −0.046] | −0.101 [−0.131, −0.071] |
-| NEON, `upper` | **−0.103** [−0.156, −0.045] (−0.112 to −0.093) | **−0.131** [−0.180, −0.079] |
-| NEON, `highfir` | **−0.106** [−0.143, −0.068] | **−0.139** [−0.173, −0.105] |
-| `sierra_nf`, all conifer | −0.084 [−0.116, −0.051] | −0.070 [−0.101, −0.039] |
-| `sierra_nf`, `upper` | −0.067 [−0.142, 0.000] (−0.079 to −0.055) | −0.028 [−0.095, 0.039] |
-| `sierra_nf`, `highfir` | **−0.071** [−0.109, −0.032] | **−0.058** [−0.097, −0.019] |
-| **Pooled, `upper`** | **−0.084** [−0.127, −0.040] (−0.090 to −0.076) | **−0.076** [−0.121, −0.034] |
-| **Pooled, `highfir`** | **−0.086** [−0.112, −0.058] | **−0.092** [−0.119, −0.062] |
+| NEON, all conifer | −0.074 [−0.102, −0.045] | −0.100 [−0.129, −0.070] |
+| NEON, `upper` | **−0.104** [−0.156, −0.045] (−0.110 to −0.093) | **−0.127** [−0.174, −0.076] |
+| NEON, `highfir` | **−0.107** [−0.143, −0.068] | **−0.137** [−0.169, −0.102] |
+| `sierra_nf`, all conifer | −0.083 [−0.115, −0.050] | −0.071 [−0.101, −0.039] |
+| `sierra_nf`, `upper` | **−0.069** [−0.144, −0.001] (−0.078 to −0.058) | −0.030 [−0.095, 0.037] |
+| `sierra_nf`, `highfir` | **−0.071** [−0.108, −0.031] | **−0.058** [−0.097, −0.020] |
+| **Pooled, `upper`** | **−0.086** [−0.127, −0.041] (−0.093 to −0.076) | **−0.075** [−0.122, −0.033] |
+| **Pooled, `highfir`** | **−0.085** [−0.113, −0.058] | **−0.091** [−0.118, −0.061] |
 
 The per-trait ρ on the same base, pooled (`upper` / `highfir`), NDMI
 recovery:
-- lignin −0.109 [−0.152, −0.066] / −0.102 [−0.130, −0.073];
-- cellulose −0.044 [−0.084, −0.001] / −0.056 [−0.083, −0.030];
-- nitrogen +0.130 / +0.123 and LMA −0.148 / −0.132, every CI excluding 0.
+- lignin −0.111 [−0.154, −0.068] / −0.103 [−0.131, −0.074];
+- cellulose −0.045 [−0.086, −0.002] / −0.055 [−0.081, −0.029];
+- nitrogen +0.133 / +0.124 and LMA −0.152 / −0.132, every CI excluding 0.
 
 - **The score keeps its negative sign in every subset, at both sites, for
   both responses, and under every split.** Pooled, its CI excludes 0 in
   both subsets for NDMI and NIRv recovery. At NEON it is stronger above
   the upper quartile than on all conifer cells.
 - **`sierra_nf` alone is weaker high up.** Its NDMI score in `upper` has
-  the expected sign but a CI reaching 0 (+0.0004); NIRv is −0.028 (n.s.).
-  Cellulose carries most of the weakening: it has no direction in
-  `sierra_nf` `upper` (NDMI −0.045, n.s.; NIRv +0.008), and is n.s. in NEON
-  `upper` (−0.042). Lignin keeps its CI below 0 in every subset except
+  the expected sign and a CI that only just excludes 0 (upper bound
+  −0.001); NIRv is −0.030 (n.s.). Cellulose carries most of the
+  weakening: it has no direction in `sierra_nf` `upper` (NDMI −0.047,
+  n.s.; NIRv +0.006), and is n.s. in NEON `upper` (−0.042). Lignin keeps its CI below 0 in every subset except
   `sierra_nf` `upper` for NIRv (−0.060 [−0.122, 0.004]).
 - In the red-fir/subalpine subset every score CI excludes 0 at each site
   separately.
 - Leaf economics holds too: N and LMA keep their directions in every
-  subset, with larger ρ high up at NEON (N +0.19, LMA −0.22 in `upper`).
+  subset, with larger ρ high up at NEON (N +0.20, LMA −0.22 in `upper`).
 
 **Reading.** On the pilot sites the structural-carbon direction holds in
 upper-montane and subalpine conifer, the stands that make up most of the
@@ -3137,8 +3372,10 @@ models with each as the target.
 - This is now fixed, and the trait-dynamics table has been rebuilt with
   the corrected fraction (old outputs in
   `trait_dynamics/pre_cohort_fix/`). §3 and §36 quote the rebuilt numbers.
-- The earlier mortality results of §2 and §5 still use the old fraction.
-  The "HS, corrected" rerun below shows that the effect on them is small.
+- §2 and §5 have since been rerun with the GEV SPEI (§54) on the corrected
+  fraction (6,866 cells), so every mortality result in this document now
+  uses it. Under the gamma SPEI the correction alone moved +T over Env+S
+  from +0.083 to +0.079 and the residuals beyond lidar by at most 0.005.
 - The trait-dynamics rows that do not involve mortality are unchanged to
   the last digit.
 
@@ -3195,29 +3432,36 @@ in 2017–18.
 
 | Target (cells) | +T over Env+S | L over Env+S, NEON 2013 | +L+T, NEON 2013 | +L+Tres, NEON 2013 | +L+Tres, ASO | +L+Tres, LVIS |
 |---|---|---|---|---|---|---|
-| HS as recorded, old gridding (7,040) | +0.083 [0.061, 0.107] | +0.148 | +0.025 [0.013, 0.038] | +0.003 (n.s.) | +0.021 [0.001, 0.041] | −0.006 (n.s.) |
-| HS, corrected (6,866) | +0.079 [0.051, 0.106] | +0.127 | +0.021 [0.008, 0.034] | −0.002 (n.s.) | +0.020 [0.002, 0.039] | −0.002 (n.s.) |
-| HS, common (4,028) | +0.092 [0.059, 0.129] | +0.140 | +0.020 [0.009, 0.031] | +0.009 (n.s.) | +0.020 (n.s.) | −0.019 (n.s.) |
-| **Stovall, common (4,028)** | **+0.072** [0.045, 0.102] | +0.123 | +0.017 [0.000, 0.035] | −0.001 (n.s.) | +0.028 [0.005, 0.058] | −0.011 (n.s.) |
-| Stovall, outside the mask (6,858) | +0.067 [0.045, 0.092] | +0.123 | +0.017 [0.000, 0.035] | −0.001 (n.s.) | +0.023 [0.006, 0.039] | +0.030 [0.007, 0.053] |
+| HS, corrected (6,866) | +0.058 [0.033, 0.082] | +0.113 | +0.014 [−0.001, 0.028] | −0.004 (n.s.) | +0.021 [0.007, 0.037] | −0.003 (n.s.) |
+| HS, common (4,028) | +0.083 [0.048, 0.126] | +0.138 | +0.014 [0.001, 0.026] | +0.002 (n.s.) | +0.030 [0.003, 0.058] | +0.008 (n.s.) |
+| **Stovall, common (4,028)** | **+0.063** [0.037, 0.094] | +0.110 | +0.015 [−0.001, 0.030] | +0.009 (n.s.) | +0.022 [0.003, 0.041] | +0.011 (n.s.) |
+| Stovall, outside the mask (6,858) | +0.059 [0.031, 0.089] | +0.110 | +0.015 [−0.001, 0.030] | +0.009 (n.s.) | +0.027 [0.008, 0.047] | +0.021 [−0.001, 0.045] |
 
-- **Cells.** ASO and LVIS cells are, in row order: 5,427 / 3,724;
-  5,294 / 3,619; 2,845 / 1,893 for both common rows; 5,279 / 3,054.
-- **The default `dynamics` path is a no-op.** The "HS as recorded" row was
-  rerun through it, before the trait-dynamics table was rebuilt, and
-  reproduces §2 and §5 to the last digit. With the rebuilt table, the
-  default target is the "HS, corrected" one.
+- **Cells.** ASO and LVIS cells are, in row order: 5,294 / 3,619;
+  2,845 / 1,893 for both common rows; 5,279 / 3,054.
+- **The default `dynamics` path is a no-op.** Run through it, the
+  "HS, corrected" target reproduces the `--mortality-source hs` run and
+  §2 and §5 to the last digit. The old-gridding row (7,040 cells) is
+  dropped: the rebuilt trait-dynamics table no longer holds that target.
+- **Against the gamma-SPEI run**, +T over Env+S is smaller for every
+  target (HS corrected +0.079 → +0.058, Stovall common +0.072 → +0.063).
+  Three CIs cross 0:
+  - HS, common, ASO residual: +0.030, now above 0 (was +0.020, n.s.);
+  - Stovall, outside the mask, LVIS residual: +0.021, now spanning 0 (was
+    +0.030 [0.007, 0.053]);
+  - +L+T over the NEON 2013 trees now spans 0 for HS corrected and both
+    Stovall rows (it was above 0, or touching it for Stovall).
 - **Fold assignments** (default plus `--fold-seed` 1–3, common cells;
   `fold_robustness/mortality_*.csv`): range of the point estimates, and
   whether every CI excludes 0.
 
 | Contrast | HS, common | Stovall, common |
 |---|---|---|
-| +T over Env+S | +0.084 to +0.106 (robust) | +0.040 to +0.072 (not robust) |
-| +L+T over Env+S+L, NEON 2013 | +0.015 to +0.032 (robust) | +0.012 to +0.023 (not robust) |
-| +L+Tres over Env+S+L, NEON 2013 | +0.007 to +0.022 | −0.001 to +0.014 |
-| +L+Tres over Env+S+L, ASO | +0.002 to +0.033 | +0.015 to +0.030 |
-| +L+Tres over Env+S+L, LVIS | −0.019 to +0.027 | −0.012 to +0.013 |
+| +T over Env+S | +0.065 to +0.097 (robust) | +0.034 to +0.063 (not robust) |
+| +L+T over Env+S+L, NEON 2013 | +0.014 to +0.033 (robust) | +0.010 to +0.015 (n.s. under all four) |
+| +L+Tres over Env+S+L, NEON 2013 | +0.001 to +0.018 | +0.004 to +0.009 |
+| +L+Tres over Env+S+L, ASO | +0.015 to +0.040 (CI above 0 under three) | +0.011 to +0.024 (CI above 0 under three) |
+| +L+Tres over Env+S+L, LVIS | −0.019 to +0.020 | −0.005 to +0.011 |
 
 **Leakage check** (`proto_lidar_validation.py`, common cells;
 `models/<target>_common/validation/`): what each lidar source adds beyond
@@ -3225,11 +3469,15 @@ Env+S plus the NEON 2013 structure.
 
 | Target | ASO (2,845 cells) | LVIS 2008 (1,893 cells) |
 |---|---|---|
-| HS | +0.026 [−0.000, 0.053] | +0.017 [−0.001, 0.031] |
-| Stovall | +0.012 [−0.005, 0.028] | +0.048 [0.016, 0.083] |
+| HS | −0.001 [−0.024, 0.020] | +0.026 [0.004, 0.045] |
+| Stovall | +0.018 [0.002, 0.039] | +0.037 [0.011, 0.072] |
 
-- ASO does not detectably record either product's die-off.
-- That the pre-drought LVIS adds to the Stovall target is not explained.
+- ASO adds nothing to the lidar-tree target and +0.018, with its CI just
+  above 0, to the NAIP-based one (under the gamma SPEI: +0.026, CI
+  touching 0, and +0.012, n.s.). Neither is a clear record of the die-off.
+- The pre-drought LVIS 2008 now adds to both targets (it added only to
+  Stovall's under the gamma SPEI). It predates the drought, so this is
+  structure the NEON 2013 tree metrics miss, not leakage.
 
 **Reading.**
 - **The two products agree at SOAP and not at TEAK.**
@@ -3245,21 +3493,23 @@ Env+S plus the NEON 2013 structure.
 - **Pooled over both sites the products barely agree** (ρ 0.25), because
   their level differences have opposite signs at the two sites.
 - **The mortality results hold under both targets.**
-  - Traits add +0.07 to +0.09 over Env+S under every target. The Stovall
-    gain is smaller and fold-sensitive (+0.040 to +0.072).
+  - Traits add +0.06 to +0.08 over Env+S under every target. The Stovall
+    gain is smaller and fold-sensitive (+0.034 to +0.063).
   - Lidar structure takes almost all of it. On the common cells, residual
-    traits beyond Env+S+L stay between −0.019 and +0.033 under both
+    traits beyond Env+S+L stay between −0.019 and +0.040 under both
     targets, every lidar source and every fold assignment. None of these
     gains has its CI above 0 under every assignment.
-  - On Stovall's own cells, ASO and LVIS leave +0.023 and +0.030 with CIs
-    above 0 (default assignment only). This is the size of the
-    lidar-tree cohort's ASO residual in §5 (+0.021).
-- **Correcting the lidar-tree cohort's gridding changes nothing material**
-  (+T +0.079 vs +0.083; residuals within ±0.005).
+  - The ASO residual is the most persistent: +0.021 to +0.030 under the
+    default folds for every target (CIs above 0), and above 0 under three
+    of four assignments on the common cells. This matches the lidar-tree
+    cohort's ASO residual in §5 (+0.021). LVIS leaves nothing
+    significant under either target.
+- **Correcting the lidar-tree cohort's gridding changed nothing material**
+  under the gamma SPEI (+T +0.079 vs +0.083; residuals within ±0.005).
 
 ### 42. Does the SOAP–TEAK mortality contrast depend on the mortality product? (`hls_results/stovall_check/models/by_site/`)
 
-§2 found a much larger mortality trait gain at SOAP than at TEAK (+0.19
+§2 found a much larger mortality trait gain at SOAP than at TEAK (+0.16
 vs +0.04). §41 found that the two mortality products agree at SOAP and
 not at TEAK, so the small TEAK gain could come from the target rather
 than the trees. The §41 reruns skipped the conditional splits
@@ -3274,56 +3524,63 @@ than the trees. The §41 reruns skipped the conditional splits
   which has a value under either product, so for mortality the two splits
   are the same.
 - A rerun through the pre-fix trait-dynamics table
-  (`trait_dynamics/pre_cohort_fix/`) reproduces §2's conditional rows to
-  the last digit.
+  (`trait_dynamics/pre_cohort_fix/`) gives the rows of the lidar-tree
+  fraction as recorded. §2 now uses the corrected fraction, and its
+  conditional rows are those of "HS, corrected" below.
 
 | Target (cells) | Site | n | Env+S R² | +T over Env+S |
 |---|---|---|---|---|
-| HS as recorded, old gridding (7,040; §2) | SOAP | 1,410 | 0.33 | **+0.192** [0.128, 0.266] |
-| | TEAK | 5,630 | 0.20 | +0.037 [0.016, 0.057] |
-| HS, corrected (6,866) | SOAP | 1,370 | 0.33 | **+0.177** [0.125, 0.244] |
-| | TEAK | 5,496 | 0.22 | +0.041 [0.019, 0.063] |
-| HS, common (4,028) | SOAP | 1,099 | 0.27 | **+0.183** [0.091, 0.286] |
-| | TEAK | 2,929 | 0.15 | +0.060 [0.036, 0.083] |
-| **Stovall, common (4,028)** | SOAP | 1,099 | 0.17 | **+0.188** [0.106, 0.286] |
-| | TEAK | 2,929 | 0.40 | +0.038 [0.011, 0.070] |
-| Stovall, outside the mask (6,858) | SOAP | 1,385 | 0.11 | **+0.267** [0.190, 0.364] |
-| | TEAK | 5,473 | 0.40 | +0.054 [0.031, 0.078] |
+| HS as recorded, old gridding (7,040) | SOAP | 1,410 | 0.34 | **+0.167** [0.110, 0.233] |
+| | TEAK | 5,630 | 0.21 | +0.050 [0.024, 0.076] |
+| HS, corrected (6,866; §2) | SOAP | 1,370 | 0.34 | **+0.161** [0.096, 0.237] |
+| | TEAK | 5,496 | 0.24 | +0.040 [0.016, 0.063] |
+| HS, common (4,028) | SOAP | 1,099 | 0.30 | **+0.161** [0.074, 0.269] |
+| | TEAK | 2,929 | 0.18 | +0.050 [0.023, 0.079] |
+| **Stovall, common (4,028)** | SOAP | 1,099 | 0.17 | **+0.199** [0.129, 0.286] |
+| | TEAK | 2,929 | 0.39 | +0.049 [0.024, 0.082] |
+| Stovall, outside the mask (6,858) | SOAP | 1,385 | 0.17 | **+0.202** [0.131, 0.298] |
+| | TEAK | 5,473 | 0.43 | +0.045 [0.021, 0.073] |
 
 **Fold assignments** (common cells, default plus `--fold-seed` 1–3;
-`fold_robustness/mortality_*_common_conditional.csv`):
+`response_traits_conditional{,_fold1,_fold2,_fold3}.csv` in `hs_common/`
+and `stovall_common/`):
 
 | +T over Env+S | HS, common | Stovall, common |
 |---|---|---|
-| SOAP | +0.170 to +0.251 (robust) | +0.124 to +0.188 (robust) |
-| TEAK | +0.054 to +0.075 (robust) | +0.038 to +0.074 (robust) |
-| SOAP − TEAK | +0.097 to +0.197 | +0.051 to +0.150 |
+| SOAP | +0.161 to +0.224 (robust) | +0.123 to +0.199 (robust) |
+| TEAK | +0.037 to +0.067 (robust) | +0.049 to +0.076 (robust) |
+| SOAP − TEAK | +0.098 to +0.187 | +0.047 to +0.150 |
 
 - SOAP is ahead of TEAK under every assignment. Its lowest estimate is
   above TEAK's highest under both targets.
 - The two sites' CIs are disjoint under the default assignment for every
-  target. On the common cells they overlap under two of the three
-  shuffled assignments for HS and under all three for Stovall. The SOAP
-  side has only 1,099 cells.
+  target except HS on the common cells, where they now overlap by 0.005
+  (SOAP lower bound +0.074, TEAK upper bound +0.079). On the common cells
+  they overlap under two of the three shuffled assignments for HS and
+  under all three for Stovall. The SOAP side has only 1,099 cells.
 
 **Resilience.** The NDMI resilience contrast of §2 (+0.09 at SOAP vs
 +0.04 at TEAK) is a Landsat target and does not depend on either
 mortality product.
 
-**Aridity terciles.** The dry tercile has the largest gain under the
-default assignment for every new target. The order of the dry and wet
-terciles reverses under some shuffled assignments for both targets, so
-§2's reading (no consistent aridity pattern) stands.
+**Aridity terciles.** Under the default assignment the wet tercile now
+has the largest gain for both HS targets and, narrowly, for Stovall on
+the common cells (+0.067 vs +0.066 dry); only Stovall outside the mask
+has its largest gain in the dry tercile (+0.087). Before the change to
+the GEV SPEI (§54) the dry tercile led for every target. The order of the
+dry and wet terciles also reverses between shuffled assignments for both
+common-cell targets, so §2's reading (no consistent aridity pattern)
+stands.
 
 **Reading.**
 - **The site contrast does not depend on the mortality product.** Traits
-  add about 0.18–0.27 at SOAP and 0.04–0.06 at TEAK under both products,
+  add about 0.16–0.20 at SOAP and 0.04–0.05 at TEAK under both products,
   on the common cells, and outside the mask. SOAP stays ahead under every
   fold assignment. On the common cells its CIs separate from TEAK's under
-  the default assignment only.
+  the default assignment for Stovall only.
 - **The baselines move, the gains do not.** Env+S predicts Stovall
-  mortality better at TEAK than HS mortality (R² 0.40 vs 0.15), and
-  worse at SOAP (0.17 vs 0.27). The trait gain at each site is nearly
+  mortality better at TEAK than HS mortality (R² 0.39 vs 0.18), and
+  worse at SOAP (0.17 vs 0.30). The trait gain at each site is nearly
   the same under both products. So the small TEAK gain is not explained
   by the disagreement at TEAK, nor by headroom: under HS, TEAK has the
   lower baseline and still the smaller gain.
@@ -3368,120 +3625,143 @@ the biomass is. Both are tested here on cycle 1, at both pilots.
   - Env+S R², and Tres over Env+S and over Env+S+ASO;
   - the structural-carbon ρ.
 - Cell counts. NEON 44,079 (Brodrick cells 44,052); `sierra_nf` 58,676
-  (58,672). Stress response: 36,646 and 55,511. Mortality: 6,866.
+  (58,672). Stress response now uses every cell (36,646 and 55,511 under
+  the gamma SPEI). Mortality: 6,866.
 
 **1. Do the traits add beyond canopy water?** (all cells; ΔR², AVIRIS /
 Brodrick / both)
 
 | Target | Area | W over Env+S | Tres over Env+S | Tres over Env+S+W |
 |---|---|---|---|---|
-| NDMI recovery | NEON | +0.021 / +0.014 / +0.029 | +0.052 | **+0.040 / +0.046 / +0.035** |
-| | `sierra_nf` | +0.019 / +0.012 / +0.030 | +0.072 | **+0.065 / +0.072 / +0.059** |
-| NIRv recovery | NEON | +0.013 / +0.016 / +0.024 | +0.041 | **+0.035 / +0.032 / +0.027** |
-| | `sierra_nf` | +0.017 / +0.015 / +0.027 | +0.070 | **+0.055 / +0.060 / +0.053** |
-| NDMI stress response | NEON | +0.013 / +0.016 / +0.025 | +0.017 | +0.010 / +0.012 / +0.008 |
-| | `sierra_nf` | +0.032 / +0.019 / +0.042 | +0.052 | +0.030 / +0.042 / +0.026 |
-| NDMI resistance | NEON | +0.010 / +0.021 / +0.034 | +0.021 | +0.014 / +0.017 / +0.007 |
-| | `sierra_nf` | +0.012 / +0.020 / +0.030 | +0.042 | +0.030 / +0.031 / +0.022 |
-| 2012–16 mortality | NEON | +0.058 / +0.026 / +0.053 | +0.054 | −0.013 † / +0.033 / +0.021 |
+| NDMI recovery | NEON | +0.019 / +0.013 / +0.030 | +0.045 | **+0.034 / +0.042 / +0.029** |
+| | `sierra_nf` | +0.024 / +0.013 / +0.032 | +0.079 | **+0.064 / +0.072 / +0.059** |
+| NIRv recovery | NEON | +0.007 / +0.009 / +0.018 | +0.024 | **+0.023 / +0.024 / +0.018** |
+| | `sierra_nf` | +0.015 / +0.016 / +0.029 | +0.070 | **+0.058 / +0.064 / +0.054** |
+| NDMI stress response | NEON | +0.015 / +0.016 / +0.028 | +0.018 | +0.010 / +0.016 / +0.011 |
+| | `sierra_nf` | +0.041 / +0.020 / +0.051 | +0.070 | +0.041 / +0.057 / +0.035 |
+| NDMI resistance | NEON | +0.012 / +0.019 / +0.029 | +0.021 | +0.012 / +0.016 / +0.007 |
+| | `sierra_nf` | +0.009 / +0.019 / +0.029 | +0.041 | +0.032 / +0.031 / +0.023 |
+| 2012–16 mortality | NEON | +0.049 / −0.005 † / +0.036 | +0.051 | +0.018 † / +0.041 / +0.012 † |
 
 † 95% CI includes 0; every other CI is above 0. Tres over Env+S is the
-AVIRIS-cell value; on the Brodrick cells it differs by ≤ 0.009, except
-for mortality (+0.073).
+AVIRIS-cell value; on the Brodrick cells it differs by ≤ 0.006, except
+for mortality (+0.037).
 Over fold seeds 1–3 (AVIRIS and Brodrick blocks), every W and Tres gain
-for the four response metrics stays between +0.006 and +0.078. For
-mortality, Tres over Env+S+W ranges −0.000 to +0.022 (AVIRIS) and −0.025
-to +0.042 (Brodrick), and W over Env+S +0.014 to +0.068.
+for the four response metrics stays between +0.007 and +0.081, every CI
+above 0. For mortality, Tres over Env+S+W ranges −0.004 to +0.039 (AVIRIS)
+and −0.007 to +0.047 (Brodrick), and W over Env+S +0.039 to +0.065
+(AVIRIS) and +0.009 to +0.051 (Brodrick).
+
+Against the gamma-SPEI run the response rows move by ≤ 0.018. The NEON
+NIRv-recovery trait gain is the one that shrinks most (Tres over Env+S
++0.041 → +0.024), as in §2. The mortality row changes more: the Brodrick
+maps alone no longer add to Env+S (+0.026 → −0.005, n.s.), and Tres beyond
+the AVIRIS water retrievals moves from −0.013 to +0.018 (both n.s.).
 
 The raw traits lose a little more. T over Env+S+W for NDMI recovery is
-+0.051 / +0.063 / +0.051 at NEON (+0.070 over Env+S) and +0.076 / +0.085 /
-+0.070 at `sierra_nf` (+0.091). With the 2011 → 2015 change (`brodrick15`),
-W adds +0.058 (NEON) and +0.074 (`sierra_nf`) to resistance, as expected of
++0.048 / +0.058 / +0.044 at NEON (+0.062 over Env+S) and +0.072 / +0.083 /
++0.066 at `sierra_nf` (+0.091). With the 2011 → 2015 change (`brodrick15`),
+W adds +0.055 (NEON) and +0.073 (`sierra_nf`) to resistance, as expected of
 a drought-spanning change, but Tres over Env+S+W for NDMI recovery stays
-+0.045 and +0.068.
++0.040 and +0.069.
 
 **2. Beyond lidar and canopy water** (Tres over Env+S+L, then over
 Env+S+L+W; AVIRIS / Brodrick / both):
 
 | Target | NEON, ASO (29,004) | NEON, LVIS 2008 (21,826) | `sierra_nf`, ASO (48,731) |
 |---|---|---|---|
-| NDMI recovery, Tres over Env+S+L | +0.041 | +0.050 | +0.027 |
-| … over Env+S+L+W | **+0.030 / +0.038 / +0.028** | **+0.038 / +0.043 / +0.036** | **+0.021 / +0.024 / +0.024** |
-| NIRv recovery, Tres over Env+S+L | +0.058 | +0.062 | +0.035 |
-| … over Env+S+L+W | **+0.037 / +0.044 / +0.035** | **+0.049 / +0.060 / +0.049** | **+0.033 / +0.034 / +0.027** |
-| W over Env+S+L, NDMI recovery | +0.018 / +0.007 / +0.025 | +0.027 / +0.014 / +0.029 | +0.009 / +0.003 / +0.007 |
-| Mortality, Tres over Env+S+L | +0.016 † | +0.002 † | – |
-| … over Env+S+L+W | +0.011 † / +0.025 / +0.015 † | −0.010 † / −0.002 † / +0.018 † | – |
+| NDMI recovery, Tres over Env+S+L | +0.034 | +0.050 | +0.028 |
+| … over Env+S+L+W | **+0.029 / +0.029 / +0.026** | **+0.035 / +0.039 / +0.030** | **+0.025 / +0.026 / +0.022** |
+| NIRv recovery, Tres over Env+S+L | +0.032 | +0.042 | +0.031 |
+| … over Env+S+L+W | **+0.027 / +0.029 / +0.022** | **+0.030 / +0.036 / +0.026** | **+0.026 / +0.033 / +0.023** |
+| W over Env+S+L, NDMI recovery | +0.016 / +0.009 / +0.023 | +0.026 / +0.016 / +0.031 | +0.008 / +0.004 / +0.010 |
+| Mortality, Tres over Env+S+L | **+0.041** | +0.014 † | – |
+| … over Env+S+L+W | +0.006 † / +0.014 / +0.016 | +0.006 † / −0.032 † / +0.005 † | – |
 
 Mortality cells: ASO 5,294, LVIS 3,619. Stress response and resistance
-beyond Env+S+L+W: +0.003 to +0.023, every CI above 0.
+beyond Env+S+L+W: +0.003 to +0.029. Every CI is above 0 except NDMI
+resistance with both W forms together at NEON (+0.003 over ASO and over
+LVIS); under the gamma SPEI every one was above 0.
+- **Mortality beyond ASO** now gives Tres +0.041 (CI above 0; it was +0.016,
+  n.s.) on the AVIRIS-water cells under this tuned learner. §5's default
+  learner on the same 5,294 cells gives +0.021. Canopy water takes most of
+  it (+0.006 to +0.016 beyond Env+S+L+W).
 
 **3. Structural carbon beyond canopy water** (within-stratum ρ, [95% CI]
 on B; residualized on B, then on B+W, AVIRIS / Brodrick / both):
 
 | Area, B (cells) | NDMI recovery, on B | … on B+W | NIRv recovery, on B | … on B+W | 2012–16 mortality, on B | … on B+W |
 |---|---|---|---|---|---|---|
-| NEON, Env+S (44,079; mortality 6,731) | **−0.170** [−0.198, −0.143] | −0.146 / −0.163 / −0.145 | **−0.146** [−0.176, −0.114] | −0.127 / −0.138 / −0.125 | **+0.125** [0.082, 0.164] | +0.124 / +0.126 / +0.121 |
-| NEON, Env+S+ASO (29,004; 5,166) | **−0.132** [−0.160, −0.098] | −0.110 / −0.122 / −0.106 | **−0.119** [−0.148, −0.086] | −0.107 / −0.109 / −0.099 | **+0.095** [0.042, 0.144] | +0.094 / +0.093 / +0.101 |
-| NEON, Env+S+LVIS (21,826; 3,593) | **−0.159** [−0.200, −0.117] | −0.133 / −0.154 / −0.131 | **−0.158** [−0.193, −0.116] | −0.131 / −0.149 / −0.130 | +0.044 [−0.014, 0.105] | +0.035 / +0.046 / +0.035 † |
-| `sierra_nf`, Env+S (58,676) | **−0.186** [−0.205, −0.168] | −0.173 / −0.181 / −0.172 | **−0.162** [−0.180, −0.144] | −0.157 / −0.156 / −0.155 | – | – |
-| `sierra_nf`, Env+S+ASO (48,731) | **−0.119** [−0.137, −0.100] | −0.118 / −0.118 / −0.115 | **−0.105** [−0.122, −0.085] | −0.108 / −0.099 / −0.104 | – | – |
+| NEON, Env+S (44,079; mortality 6,731) | **−0.172** [−0.200, −0.144] | −0.146 / −0.166 / −0.144 | **−0.137** [−0.168, −0.107] | −0.117 / −0.128 / −0.113 | **+0.133** [0.090, 0.174] | +0.125 / +0.133 / +0.127 |
+| NEON, Env+S+ASO (29,004; 5,166) | **−0.128** [−0.153, −0.095] | −0.113 / −0.121 / −0.107 | **−0.113** [−0.143, −0.082] | −0.102 / −0.103 / −0.095 | **+0.104** [0.054, 0.153] | +0.100 / +0.101 / +0.101 |
+| NEON, Env+S+LVIS (21,826; 3,593) | **−0.157** [−0.194, −0.117] | −0.135 / −0.149 / −0.130 | **−0.142** [−0.176, −0.100] | −0.122 / −0.133 / −0.115 | +0.046 [−0.006, 0.101] | +0.034 / +0.038 / +0.041 † |
+| `sierra_nf`, Env+S (58,676) | **−0.192** [−0.211, −0.173] | −0.179 / −0.185 / −0.177 | **−0.163** [−0.181, −0.145] | −0.156 / −0.155 / −0.156 | – | – |
+| `sierra_nf`, Env+S+ASO (48,731) | **−0.124** [−0.142, −0.105] | −0.121 / −0.122 / −0.120 | **−0.105** [−0.122, −0.085] | −0.108 / −0.100 / −0.104 | – | – |
 
 Every ρ on B+W has its CI on the same side of 0 as on B, except mortality
 beyond LVIS (†, CIs span 0 on both). On the Brodrick cells the ρ on B
-differs from the AVIRIS-cell value by ≤ 0.007.
+differs from the AVIRIS-cell value by ≤ 0.006. Against the gamma-SPEI run
+the ρ move by ≤ 0.016 (NEON NIRv recovery over LVIS, −0.158 → −0.142).
 
 **4. Density terciles** (default fold assignment; over fold seeds 1–3 the
-ΔR² move by up to 0.021, the ρ by up to 0.010):
+ΔR² move by up to 0.018, the ρ by up to 0.012; signal ratios do not depend
+on SPEI):
 
 | Area, stratifier | Tercile (cover) | Cells | Signal ratio, NDMI rec. | Env+S R² | Tres over Env+S | Tres over Env+S+ASO | Score ρ, on Env+S / Env+S+ASO |
 |---|---|---|---|---|---|---|---|
-| NEON, TCC | 1 (8–44%) | 14,752 | 1.45 | 0.73 | +0.041 | – | −0.160 / – |
-| | 2 (44–57%) | 14,746 | 2.09 | 0.60 | +0.061 | – | −0.170 / – |
-| | 3 (57–80%) | 14,581 | 2.43 | 0.48 | +0.084 | – | −0.198 / – |
-| NEON, ASO | 1 (2–83%) | 9,672 | 1.52 | 0.35 | +0.089 | +0.061 | −0.227 / −0.172 |
-| | 2 (83–93%) | 9,797 | 2.23 | 0.43 | +0.084 | +0.053 | −0.199 / −0.143 |
-| | 3 (93–100%) | 9,535 | 2.90 | 0.48 | +0.065 | **+0.038** | −0.148 / **−0.090** |
-| `sierra_nf`, TCC | 1 (4–44%) | 19,634 | 2.08 | 0.44 | +0.083 | – | −0.198 / – |
-| | 2 (44–56%) | 19,568 | 2.74 | 0.51 | +0.078 | – | −0.207 / – |
-| | 3 (56–81%) | 19,474 | 3.28 | 0.47 | +0.083 | – | −0.166 / – |
-| `sierra_nf`, ASO | 1 (6–85%) | 16,310 | 2.15 | 0.46 | +0.094 | +0.042 | −0.201 / −0.150 |
-| | 2 (85–94%) | 16,204 | 2.60 | 0.44 | +0.066 | +0.026 | −0.174 / −0.110 |
-| | 3 (94–100%) | 16,217 | 3.20 | 0.44 | +0.064 | **+0.017** | −0.173 / **−0.106** |
+| NEON, TCC | 1 (8–44%) | 14,752 | 1.45 | 0.73 | +0.035 | – | −0.157 / – |
+| | 2 (44–57%) | 14,746 | 2.09 | 0.61 | +0.059 | – | −0.171 / – |
+| | 3 (57–80%) | 14,581 | 2.43 | 0.50 | +0.076 | – | −0.202 / – |
+| NEON, ASO | 1 (2–83%) | 9,672 | 1.52 | 0.37 | +0.086 | +0.054 | −0.217 / −0.160 |
+| | 2 (83–93%) | 9,797 | 2.23 | 0.45 | +0.083 | +0.052 | −0.193 / −0.141 |
+| | 3 (93–100%) | 9,535 | 2.90 | 0.50 | +0.058 | **+0.032** | −0.144 / **−0.091** |
+| `sierra_nf`, TCC | 1 (4–44%) | 19,634 | 2.08 | 0.45 | +0.082 | – | −0.203 / – |
+| | 2 (44–56%) | 19,568 | 2.74 | 0.52 | +0.082 | – | −0.213 / – |
+| | 3 (56–81%) | 19,474 | 3.28 | 0.47 | +0.081 | – | −0.166 / – |
+| `sierra_nf`, ASO | 1 (6–85%) | 16,310 | 2.15 | 0.47 | +0.091 | +0.044 | −0.206 / −0.153 |
+| | 2 (85–94%) | 16,204 | 2.60 | 0.45 | +0.061 | +0.032 | −0.180 / −0.111 |
+| | 3 (94–100%) | 16,217 | 3.20 | 0.44 | +0.067 | **+0.021** | −0.177 / **−0.107** |
 
-Every ΔR² CI is above 0 and every ρ CI below 0. The densest `sierra_nf`
-tercile beyond ASO: +0.017 [0.009, 0.024], +0.017 to +0.024 over the
-seeds. The other signal ratios (NIRv recovery, both resistances) also rise
+Every ΔR² CI is above 0 and every ρ CI below 0, under all four fold
+assignments. The densest `sierra_nf` tercile beyond ASO: +0.021 [0.013,
+0.028], +0.012 to +0.021 over the seeds. The other signal ratios (NIRv recovery, both resistances) also rise
 from the first tercile to the third, at both sites under both stratifiers.
 
 **Reading.**
 - **The recovery trait gain is not canopy water.** Every form of W adds
   0.01–0.03 to recovery, and the traits keep most of their gain beyond it:
-  Tres over Env+S+W is 0.035–0.046 at NEON and 0.053–0.072 at `sierra_nf`,
-  two-thirds or more of the gain over Env+S, and survives lidar on top
-  (0.021–0.060).
+  Tres over Env+S+W is 0.029–0.042 (NDMI) and 0.018–0.024 (NIRv) at NEON
+  and 0.054–0.072 at `sierra_nf`, about two-thirds or more of the gain
+  over Env+S, and survives lidar on top (0.022–0.039).
 - **For resistance and stress response, canopy water takes more.** The
-  Tres gain there shrinks by a quarter to two-thirds beyond W but stays
-  above 0.
+  Tres gain there shrinks by up to two-thirds beyond W. It stays above 0
+  over Env+S+W; with lidar too, NDMI resistance at NEON with both W forms
+  is +0.003 and its CI reaches 0.
 - **For mortality, the trait gain does not survive canopy water
-  robustly.** Beyond the AVIRIS water retrievals it is −0.013 with a CI
-  spanning 0; beyond the Brodrick maps it is +0.033 under the default
-  assignment but −0.025 to +0.042 over the other three. Beyond the NEON 2013
-  lidar trees it is already about 0 (−0.000, §46). W itself adds 0.03–0.06 to mortality over
-  Env+S, in line with Brodrick & Asner (2017).
+  robustly.** Beyond the AVIRIS water retrievals it is +0.018 with a CI
+  spanning 0 (−0.004 to +0.039 over the other assignments); beyond the
+  Brodrick maps it is +0.041 under the default assignment but −0.007 to
+  +0.047 over the other three. Beyond the NEON 2013 lidar trees it is
+  already about 0 (−0.001, §46). The AVIRIS water retrievals add +0.049 to
+  mortality over Env+S (+0.036 with both forms), in line with Brodrick &
+  Asner (2017). The Brodrick maps alone add nothing under the default
+  folds (−0.005, n.s.; +0.009 to +0.051 over the seeds), where under the
+  gamma SPEI they added +0.026.
 - **The structural-carbon direction survives canopy water.** Residual
   lignin and cellulose still go with slower recovery beyond every form of
   W, with and without lidar: ρ −0.10 to −0.19, every CI below 0. W takes
   at most 0.03 of it, and nothing at `sierra_nf` beyond ASO. The link
-  with more 2012–16 mortality (§45) is untouched by W (+0.12 → +0.12).
+  with more 2012–16 mortality (§45) is untouched by W (+0.133 on B, +0.125
+  to +0.133 on B+W).
 - **The signal does not fade in dense canopies; it strengthens.** The
   signal ratio rises from the sparsest to the densest tercile at both
   sites (NDMI recovery 1.5 → 2.9 at NEON, 2.2 → 3.2 at `sierra_nf` by ASO
   cover). The sparse cells, with more soil and understory in the pixel,
   are the noisy ones.
 - **The trait gain holds in every density tercile.** Over Env+S it is
-  flat or rising with cover. Beyond ASO it falls with cover (0.06 → 0.04
-  at NEON, 0.04 → 0.02 at `sierra_nf`) but stays above 0 in the densest
+  flat or rising with tree canopy cover. Beyond ASO it falls with cover
+  (0.05 → 0.03 at NEON, 0.04 → 0.02 at `sierra_nf`) but stays above 0 in
+  the densest
   tercile. Lidar explains more of the response where the canopy is
   closed.
 - **The structural-carbon direction holds in every tercile.** It is
@@ -3542,8 +3822,8 @@ stratum; NDMI / NIRv weights):
 
 - **What puts the cells outside.** The weighted standardized difference to
   the nearest training cell is largest for the 2020–22 precipitation
-  anomaly (0.39 of a median DI of 1.5), then elevation, the temperature
-  anomaly and the precipitation normal.
+  anomaly (0.48 of a median DI of 1.7), then elevation, the temperature
+  anomaly, the precipitation normal and SPEI4.
 - **The climate shift is large.** 2020–22 precipitation was 67% of normal
   in the Tahoe box (5–95%: 65–69%), against 55–57% at the pilots. The
   Tahoe normal (1,235–1,381 mm) also lies above the pilots' (858–1,269 mm).
@@ -3552,12 +3832,20 @@ stratum; NDMI / NIRv weights):
   no-climate variant the largest differences are elevation, Leg resistance
   and recovery, LMA and N, each small.
 - **Between droughts at the pilots** (cycle-2 Env+S+T18 against cycle-1
-  Env+S+T13 training, NDMI / NIRv weights):
-  - each pilot against itself: NEON 5.0 / 0.0%, `sierra_nf` 23.9 / 0.2%;
-  - both pilots pooled: 99.5 / 6.8%.
-
-  The 2020–22 forcing of each pilot lies inside what the two pilots
-  together saw in 2012–16, but not inside its own 2012–16.
+  Env+S+T13 training, NDMI / NIRv weights): 0.0 / 0.0% for each pilot
+  against itself and for both pooled.
+  - The cause is SPEI4. With the finite SPEI of §54 the 2012–16 minimum is
+    far below the 2020–22 one (NEON median −2.6 vs −1.3, with little spread
+    within a site). It is the largest difference to the nearest training
+    cell in every between-drought comparison.
+  - Under the earlier gamma SPEI, the 2012–16 SPEI4 was missing for most
+    cells, and the comparison effectively left it out. Without it, the
+    2020–22 forcing of each pilot lay inside what the two pilots together
+    saw in 2012–16 (pooled 99.5 / 6.8%), but not inside its own 2012–16
+    (NEON 5.0 / 0.0%, `sierra_nf` 23.9 / 0.2%).
+  - The 2020–22 drought is therefore milder in SPEI terms than anything the
+    pilots saw in 2012–16, and a 2012–16 model extrapolates in that one
+    feature.
 
 **Reading.**
 - **No `stanislaus` test cell lies inside the AOA of the pilot-trained
@@ -3613,15 +3901,15 @@ assignment [95% CI], then the range over fold seeds 1–3):
 
 | Added to Env+S | Both sites (8,959) | TEAK (8,176) |
 |---|---|---|
-| Env+S R² | 0.44 (0.38–0.44) | 0.26 (0.22–0.27) |
-| + NDMI recovery | +0.019 [−0.047, 0.066] (+0.008 to +0.078) | −0.008 [−0.023, 0.008] (0.000 to +0.009) |
-| + residual recovery | −0.006 [−0.034, 0.031] (−0.003 to +0.030) | −0.001 [−0.015, 0.012] |
-| + resistance / + resilience | +0.002 / −0.002 | −0.002 / −0.002 |
-| + all three (C1) | +0.023 [−0.044, 0.076] (+0.019 to +0.087) | +0.009 [−0.009, 0.025] |
-| + cohort-A mortality, after C1 | +0.010 [−0.010, 0.034] | −0.018 [−0.037, −0.002] |
+| Env+S R² | 0.43 (0.42–0.45) | 0.24 (0.21–0.27) |
+| + NDMI recovery | +0.038 [−0.029, 0.100] (0.000 to +0.042) | +0.001 [−0.014, 0.018] (−0.006 to +0.005) |
+| + residual recovery | +0.007 [−0.013, 0.025] (−0.012 to +0.006) | +0.000 [−0.011, 0.013] (−0.011 to +0.002) |
+| + resistance / + resilience | +0.020 / +0.013 | +0.006 / **+0.028** [0.008, 0.051] (−0.001 to +0.008) |
+| + all three (C1) | +0.051 [−0.021, 0.121] (+0.006 to +0.031) | **+0.029** [0.012, 0.046] (0.000 to +0.005) |
+| + cohort-A mortality, after C1 | −0.021 [−0.047, 0.005] | −0.026 [−0.037, −0.015] |
 
-At SOAP (783 cells) every CI spans about −0.3 to +0.4, and the tuned base
-R² ranges from 0.13 to 0.52 across assignments. The site is too small to
+At SOAP (783 cells) every CI spans about −0.5 to +0.6, and the tuned base
+R² ranges from 0.16 to 0.51 across assignments. The site is too small to
 read.
 
 **Signs with cohort-B mortality** (within-stratum ρ [95% CI]; raw;
@@ -3629,38 +3917,52 @@ partial on Env+S):
 
 | Cycle-1 response | Both sites | TEAK |
 |---|---|---|
-| NDMI recovery | **−0.060** [−0.112, −0.021]; +0.093; −0.063 | **−0.087** [−0.128, −0.046]; +0.029; −0.083 |
-| residual NDMI recovery | **−0.068** [−0.103, −0.034]; −0.032; −0.016 | **−0.077** [−0.106, −0.047]; −0.068; −0.048 |
+| NDMI recovery | **−0.060** [−0.112, −0.021]; +0.093; −0.065 | **−0.087** [−0.128, −0.046]; +0.029; −0.082 |
+| residual NDMI recovery | **−0.057** [−0.090, −0.026]; −0.025; −0.017 | **−0.057** [−0.086, −0.031]; −0.053; −0.040 |
 | NDMI resilience | −0.028 [−0.067, 0.013]; −0.013; −0.078 | −0.035 [−0.078, 0.004]; +0.076; −0.080 |
-| NIRv resilience | +0.022 [−0.010, 0.058]; +0.052; −0.054 | +0.027 [−0.009, 0.064]; +0.155; −0.056 |
+| NIRv resilience | +0.022 [−0.010, 0.058]; +0.052; −0.053 | +0.027 [−0.009, 0.064]; +0.155; −0.056 |
 
 **Structural-carbon score and cohort-A mortality** (within-stratum ρ
 [95% CI]):
 
 | Residual on | HS, all (6,731) | HS, common (3,924) | Stovall, common (3,924) |
 |---|---|---|---|
-| Env+S | **+0.113** [0.062, 0.157] | **+0.119** [0.067, 0.170] | **+0.150** [0.089, 0.203] |
-| Env+S+L, NEON 2013 trees | **+0.074** [0.025, 0.121] | **+0.066** [0.010, 0.120] | **+0.103** [0.043, 0.151] |
-| Env+S+L, ASO (TEAK cells) | **+0.091** [0.045, 0.137] | **+0.101** [0.043, 0.153] | **+0.091** [0.022, 0.151] |
-| Env+S+L, LVIS 2008 | +0.040 [−0.017, 0.099] | +0.060 [−0.016, 0.141] | +0.052 [−0.044, 0.122] |
-| Env+S+L, GEDI-fused 2015 height | **+0.118** [0.068, 0.161] | **+0.130** [0.077, 0.182] | **+0.152** [0.089, 0.205] |
+| Env+S | **+0.122** [0.073, 0.165] | **+0.119** [0.068, 0.171] | **+0.145** [0.083, 0.201] |
+| Env+S+L, NEON 2013 trees | **+0.081** [0.034, 0.124] | **+0.065** [0.012, 0.121] | **+0.098** [0.036, 0.148] |
+| Env+S+L, ASO (TEAK cells) | **+0.095** [0.048, 0.138] | **+0.094** [0.034, 0.146] | **+0.087** [0.017, 0.148] |
+| Env+S+L, LVIS 2008 | **+0.054** [0.002, 0.103] | +0.068 [−0.003, 0.141] | +0.039 [−0.058, 0.110] |
+| Env+S+L, GEDI-fused 2015 height | **+0.126** [0.076, 0.166] | **+0.123** [0.071, 0.175] | **+0.141** [0.078, 0.195] |
 
-By site on Env+S: SOAP +0.22 (HS) and +0.17 (Stovall), TEAK +0.09 and
-+0.14, every CI above 0. Lignin carries more of it than cellulose (HS on
-Env+S, all cells: +0.13 vs +0.09).
+By site on Env+S: SOAP +0.21 (HS) and +0.14 (Stovall), TEAK +0.10 and
++0.15, every CI above 0. Lignin carries more of it than cellulose (HS on
+Env+S, all cells: +0.14 vs +0.09).
+
+**Rerun with the GEV SPEI (§54).** The cohort-B base uses the 2020–22
+forcing, and the residual recovery comes from a cycle-1 Env+S model; both
+contain SPEI4. Cell counts are unchanged. The point estimates of the
+pooled ladder rose (C1 +0.023 → +0.051), and at TEAK the default
+assignment now gives NDMI resilience and C1 gains whose CIs exclude 0
+(they were −0.002 and +0.009). The three shuffled assignments give
+neither (at most +0.008). The residual-recovery sign weakened from −0.068
+to −0.057 (TEAK −0.077 to −0.057), and the LVIS 2008 row for all HS cells
+now excludes 0 (was +0.040 [−0.017, 0.099]).
 
 **Reading.**
-- **Slow recovery from 2012–16 does not predict 2020–22 death here.**
-  - No cycle-1 response adds skill to the 2020–22 base, alone or
-    together, under any fold assignment at TEAK.
+- **Slow recovery from 2012–16 does not robustly predict 2020–22 death
+  here.**
+  - At TEAK the default assignment gives small gains for NDMI resilience
+    (+0.028) and for all three responses (+0.029), but none of the three
+    shuffled assignments reproduces them (at most +0.008). No other
+    cycle-1 response adds skill at TEAK under any assignment.
   - The pooled point estimates are positive but their CIs span 0 and move
     between assignments.
-  - Cohort-A mortality adds nothing either: the stands that lost trees in
-    2012–16 are not the ones that lost them in 2020–22.
+  - Cohort-A mortality adds nothing either, and at TEAK it lowers the
+    default-assignment skill after C1 (−0.026): the stands that lost trees
+    in 2012–16 are not the ones that lost them in 2020–22.
 - **The association has the expected sign but is weak.** Within strata,
   cells that recovered more (or more than their environment predicts)
-  lost fewer trees in 2020–22. At TEAK the ρ is −0.08 to −0.09, with CIs
-  below 0, but too weak to add predictive skill.
+  lost fewer trees in 2020–22. At TEAK the ρ is −0.06 to −0.09, with CIs
+  below 0, but too weak to add robust predictive skill.
 - **Resilience and mortality: positive raw, negative once environment is
   held.** At TEAK the raw ρ is +0.08 (NDMI) and +0.16 (NIRv), the sign
   Tai et al. report for western forests. Partial on the 2020–22
@@ -3669,7 +3971,8 @@ Env+S, all cells: +0.13 vs +0.09).
 - **Structural carbon goes with more mortality.**
   - Residual lignin and cellulose go with *higher* 2012–16 mortality under
     both mortality products, at both sites, and beyond the NEON trees, ASO
-    and the spaceborne height. Only beyond LVIS 2008 is the CI not above 0.
+    and the spaceborne height. Beyond LVIS 2008 the CI is above 0 only for
+    the HS target on all cells.
   - This is the opposite sign to the broadleaf result of Queally et al.
     (2025), where more cellulose meant less mortality.
   - It is the same direction as recovery (§37): the score goes with
@@ -3720,11 +4023,14 @@ each LSM year adds to 2012–16 mortality beyond pre-drought structure
 
 | Layer | Over Env+S | Over Env+S + NEON 2013 lidar |
 |---|---|---|
-| LSM 2015 | +0.008 [−0.002, 0.019] | +0.005 [−0.002, 0.013] |
-| LSM 2016 | **+0.045** [0.024, 0.066] | **+0.026** [0.012, 0.042] |
+| LSM 2015 | +0.013 [0.001, 0.025] | +0.005 [−0.003, 0.012] |
+| LSM 2016 | **+0.046** [0.019, 0.074] | **+0.024** [0.008, 0.041] |
 
-The 2015 map does not record the die-off; the 2016 map does. Only 2015 is
-used for cycle 1.
+The 2016 map records the die-off; the 2015 map barely does. Its small gain
+over Env+S now just excludes 0 (it was +0.008 [−0.002, 0.019] before the
+GEV SPEI), but it adds nothing beyond the 2013 lidar trees, so what it
+carries is pre-drought structure the lidar already has. Only 2015 is used
+for cycle 1.
 
 **3. Cycle 1 with spaceborne structure** (`proto_response_traits.py
 --structure gedi_lsm`, tuned GBM; L = LSM 2015 height; lidar sources on
@@ -3733,31 +4039,34 @@ their own cells):
 | | NEON, LSM 2015 | NEON 2013 trees | LVIS 2008 | ASO | `sierra_nf`, LSM 2015 | `sierra_nf`, ASO |
 |---|---|---|---|---|---|---|
 | **NDMI recovery**: cells | 44,079 | 6,866 | 21,826 | 29,004 | 58,676 | 48,731 |
-| Env+S R² | 0.69 | 0.44 | 0.50 | 0.51 | 0.54 | 0.53 |
-| L over Env+S | +0.002 † | +0.078 | +0.086 | +0.093 | +0.001 † | +0.099 |
-| T over Env+S+L | +0.067 | +0.074 | +0.079 | +0.059 | +0.093 | +0.038 |
-| Tres over Env+S+L | **+0.052** | **+0.047** | **+0.050** | **+0.041** | **+0.077** | **+0.027** |
-| **NIRv recovery**: Env+S R² | 0.70 | 0.28 | 0.50 | 0.41 | 0.47 | 0.43 |
-| L over Env+S | +0.021 | +0.022 † | +0.052 | +0.081 | +0.001 † | +0.068 |
-| T over Env+S+L | +0.047 | +0.088 | +0.080 | +0.073 | +0.083 | +0.045 |
-| Tres over Env+S+L | **+0.036** | **+0.071** | **+0.062** | **+0.058** | **+0.075** | **+0.035** |
-| **NDMI stress response**: cells | 36,646 | 3,868 | 17,601 | 22,579 | 55,511 | 45,957 |
-| Env+S R² | 0.72 | 0.65 | 0.57 | 0.51 | 0.53 | 0.51 |
-| L over Env+S | +0.004 | +0.020 | +0.009 † | +0.044 | +0.001 † | +0.062 |
-| T over Env+S+L | +0.028 | +0.030 | +0.037 | +0.043 | +0.072 | +0.043 |
-| Tres over Env+S+L | +0.013 | +0.008 † | +0.030 | +0.037 | +0.053 | +0.031 |
+| Env+S R² | 0.70 | 0.49 | 0.52 | 0.53 | 0.54 | 0.53 |
+| L over Env+S | +0.004 | +0.064 | +0.081 | +0.086 | +0.005 | +0.094 |
+| T over Env+S+L | +0.060 | +0.064 | +0.074 | +0.053 | +0.090 | +0.036 |
+| Tres over Env+S+L | **+0.043** | **+0.037** | **+0.050** | **+0.034** | **+0.078** | **+0.028** |
+| **NIRv recovery**: Env+S R² | 0.73 | 0.34 | 0.55 | 0.48 | 0.47 | 0.43 |
+| L over Env+S | +0.011 | +0.028 | +0.048 | +0.067 | +0.002 † | +0.069 |
+| T over Env+S+L | +0.035 | +0.054 | +0.057 | +0.051 | +0.082 | +0.040 |
+| Tres over Env+S+L | **+0.020** | **+0.043** | **+0.042** | **+0.032** | **+0.073** | **+0.031** |
+| **NDMI stress response**: cells | 44,079 | 6,866 | 21,826 | 29,004 | 58,676 | 48,731 |
+| Env+S R² | 0.72 | 0.61 | 0.58 | 0.50 | 0.47 | 0.45 |
+| L over Env+S | +0.003 | +0.010 † | +0.014 | +0.052 | +0.004 | +0.075 |
+| T over Env+S+L | +0.029 | +0.046 | +0.047 | +0.046 | +0.084 | +0.051 |
+| Tres over Env+S+L | +0.019 | +0.013 † | +0.032 | +0.031 | +0.071 | +0.034 |
 | **2012–16 mortality** (`mort_frac`): cells | 6,866 | 6,866 | 3,619 | 5,294 | – | – |
-| Env+S R² | 0.38 | 0.38 | 0.28 | 0.18 | – | – |
-| L over Env+S | +0.005 † | **+0.143** | +0.071 | +0.046 | – | – |
-| T over Env+S+L | **+0.094** | +0.010 † | +0.024 | +0.035 | – | – |
-| Tres over Env+S+L | **+0.052** | −0.000 † | +0.002 † | +0.016 † | – | – |
+| Env+S R² | 0.40 | 0.40 | 0.29 | 0.21 | – | – |
+| L over Env+S | +0.010 † | **+0.129** | +0.075 | +0.011 † | – | – |
+| T over Env+S+L | **+0.075** | +0.028 | +0.036 † | +0.046 | – | – |
+| Tres over Env+S+L | **+0.042** | −0.001 † | +0.014 † | +0.041 | – | – |
 
 † 95% CI includes 0. Default fold assignment; the CIs are the paired block
-bootstrap. Gains of 0.02 or less, over fold seeds 1–3: LSM height over
-Env+S −0.005 to +0.011 (NEON, NDMI targets and mortality) and −0.001 to
-+0.010 (`sierra_nf`); for mortality, T over Env+S+NEON 2013
-trees +0.016 to +0.023, and Tres beyond it −0.006 to +0.006; Tres beyond
-LVIS 2008 +0.003 to +0.007. `sierra_nf` has no lidar-tree mortality
+bootstrap. Stress response now uses every cell; under the old gamma SPEI it
+had 36,646 / 3,868 / 17,601 / 22,579 / 55,511 / 45,957 cells. Over fold
+seeds 1–3, for gains of about 0.02 or less: LSM height over Env+S +0.002 to
++0.017 (NEON, every target) and −0.000 to +0.006 (`sierra_nf`); ASO over
+Env+S for mortality +0.015 to +0.058; stress-response Tres beyond the NEON
+2013 trees +0.023 to +0.028. For mortality, T over Env+S+NEON 2013 trees
+is +0.012 to +0.044 and Tres beyond it −0.013 to −0.007; Tres beyond LVIS
+2008 is −0.019 to +0.010. `sierra_nf` has no lidar-tree mortality
 reference, so its mortality rows are empty.
 
 **4. Second drought with AEF structure** (`proto_forward_pilot.py --rule
@@ -3767,11 +4076,11 @@ wall-to-wall S):
 
 | | NEON, wall S | NEON, S_aef | `sierra_nf`, wall S | `sierra_nf`, S_aef |
 |---|---|---|---|---|
-| Leg over Env+S, NDMI rec. | +0.061 | +0.039 [0.027, 0.053] | +0.149 | +0.117 [0.099, 0.137] |
-| T18 over Env+S+Leg, NDMI rec. | +0.037 (0.025–0.048) | **+0.021** [0.015, 0.028] (0.016–0.027) | +0.026 (0.023–0.028) | **+0.018** [0.012, 0.025] (0.017–0.020) |
-| T18 over Env+S+Leg, NIRv rec. | +0.034 (0.031–0.036) | **+0.026** [0.021, 0.033] (0.014–0.031) | +0.031 (0.027–0.033) | **+0.027** [0.021, 0.035] (0.022–0.035) |
-| Score on Env+S+Leg+L1, NDMI rec. | −0.074 | **−0.067** [−0.094, −0.040] | −0.084 | **−0.075** [−0.108, −0.043] |
-| Score on Env+S+Leg+L1, NIRv rec. | −0.101 | **−0.097** [−0.124, −0.068] | −0.070 | **−0.069** [−0.100, −0.036] |
+| Leg over Env+S, NDMI rec. | +0.058 | +0.036 [0.023, 0.051] | +0.151 | +0.114 [0.096, 0.134] |
+| T18 over Env+S+Leg, NDMI rec. | +0.035 (0.021–0.042) | **+0.025** [0.015, 0.035] (0.020–0.029) | +0.025 (0.022–0.029) | **+0.020** [0.015, 0.027] (0.016–0.026) |
+| T18 over Env+S+Leg, NIRv rec. | +0.035 (0.028–0.046) | **+0.026** [0.021, 0.032] (0.022–0.030) | +0.027 (0.023–0.032) | **+0.024** [0.019, 0.031] (0.019–0.026) |
+| Score on Env+S+Leg+L1, NDMI rec. | −0.074 | **−0.067** [−0.093, −0.039] | −0.083 | **−0.074** [−0.106, −0.043] |
+| Score on Env+S+Leg+L1, NIRv rec. | −0.100 | **−0.097** [−0.124, −0.067] | −0.071 | **−0.068** [−0.099, −0.035] |
 
 (Ranges in parentheses: over the five fold splits.) The T18 gain beyond
 Env+S+Leg+L1 is not part of the rule and was not rerun with S_aef.
@@ -3796,17 +4105,25 @@ At SOAP (783 cells) RH98 loss gives −0.22 and −0.31, at TEAK −0.15 and
 - **The 2015 Landsat-model map is a usable cycle-1 control, the 2016 map
   is not.**
 - **For cycle 1, spaceborne structure is not a substitute for lidar.**
-  The LSM 2015 height adds at most 0.02 over Env+S (NIRv recovery at
-  NEON), against 0.05–0.10 for ASO and LVIS. The trait gain beyond it is
-  as large as beyond lidar: Tres adds 0.04–0.08 to recovery under every
-  structure source. But for mortality the NEON 2013 trees add +0.14 and
-  leave the traits nothing (Tres −0.000), while the LSM height adds
-  +0.005 and leaves the full trait gain (Tres +0.052). The traits stand in
-  for stand structure that the spaceborne map does not resolve.
+  The LSM 2015 height adds at most 0.011 over Env+S (NIRv recovery at
+  NEON), against 0.05–0.09 for ASO and LVIS. Its small recovery gains now
+  exclude 0 at both sites (+0.004 / +0.005 for NDMI recovery). The trait
+  gain beyond it is as large as beyond lidar: Tres adds 0.02–0.08 to
+  recovery under every structure source. But for mortality the NEON 2013
+  trees add +0.13 and leave the residual traits nothing (Tres −0.001),
+  while the LSM height adds +0.010 (n.s.) and leaves most of the trait
+  gain (Tres +0.042, was +0.052). The traits stand in for stand structure
+  that the spaceborne map does not resolve.
+- **Mortality over ASO changed with the GEV SPEI.** Under the tuned GBM,
+  ASO now adds only +0.011 (n.s.; +0.015 to +0.058 over fold seeds) to
+  mortality and leaves a residual-trait gain of +0.041 that excludes 0 (it
+  was +0.046 and +0.016 n.s.). The default GBM of §5 gives +0.040 and
+  +0.021, so the ASO mortality split between structure and traits depends
+  on the learner and the folds.
 - **For the second drought, the trait statistics hold with AEF
   structure.** T18 still adds beyond legacy at both sites for both
   responses, every CI above 0, under every split. The gain is smaller
-  than with wall-to-wall S at NEON (NDMI +0.021 vs +0.037): AEF structure
+  than with wall-to-wall S at NEON (NDMI +0.025 vs +0.035): AEF structure
   takes part of it. The structural-carbon score barely moves.
 - **The annual maps record the 2020–22 die-off in height, not in cover.**
   Cells that lost more AEF canopy height from 2019 to 2022 lost more lidar
@@ -3858,14 +4175,17 @@ weights; frozen elevation strata):
 | | without the 2020–22 anomalies | 6.0 / 0.6 | 0 / 0 | 0 / 0 | 1.5 / 0.2 | 22.9 / 2.2 |
 | | no climate + cumulative CWD anomaly | 64.3 / 69.8 | 36.7 / 40.7 | 53.8 / 62.7 | 77.8 / 85.2 | 89.1 / 90.8 |
 | | **no climate (fixed)** | **63.4 / 68.4** | 36.6 / 39.9 | 53.7 / 60.1 | 75.9 / 83.6 | 87.9 / 90.5 |
-| `yosemite_rest` | Env+S+Leg+T18+L1 (the model) | 24.2 / 20.3 | 12.5 / 10.1 | 26.1 / 22.3 | 37.0 / 31.6 | 24.2 / 19.7 |
-| | Env+S+T18+L1 (no legacy) | 19.4 / 16.7 | 10.8 / 9.1 | 21.2 / 20.4 | 28.9 / 25.3 | 18.0 / 12.1 |
+| `yosemite_rest` | Env+S+Leg+T18+L1 (the model) | 22.2 / 21.2 | 11.1 / 11.2 | 23.5 / 22.8 | 35.2 / 32.7 | 22.1 / 20.3 |
+| | Env+S+T18+L1 (no legacy) | 20.1 / 17.2 | 11.2 / 9.6 | 22.0 / 20.8 | 30.2 / 26.1 | 18.4 / 12.4 |
 | | without the 2020–22 anomalies | 61.4 / 51.4 | 65.8 / 58.4 | 67.4 / 60.3 | 65.0 / 51.3 | 37.2 / 23.3 |
 | | no climate + cumulative CWD anomaly | 78.6 / 80.4 | 72.5 / 79.2 | 86.1 / 90.5 | 88.4 / 86.3 | 63.1 / 56.9 |
 | | **no climate (fixed)** | **79.1 / 79.2** | 76.4 / 79.9 | 85.0 / 88.7 | 88.4 / 84.8 | 60.3 / 53.5 |
 
 The mean CWD anomaly gives the same shares as the cumulative one. The
-`stanislaus` rows reproduce §44.
+`stanislaus` rows reproduce §44. With the finite SPEI of §54 only the two
+`yosemite_rest` rows that carry the 2020–22 forcing moved (by up to 2
+points); the fixed no-climate set has no SPEI, and rerunning it reproduces
+every cell's membership exactly.
 
 **Fixed membership** (`config/heldout_aoa.yml`,
 `config/heldout_aoa_cells.csv.gz`).
@@ -3888,10 +4208,11 @@ The mean CWD anomaly gives the same shares as the cumulative one. The
   2020–22 CWD anomaly to the no-climate space leaves the shares unchanged
   (`stanislaus` 64 vs 63%; `yosemite_rest` 79 vs 79%). In the Tahoe box the
   precipitation anomaly and the normals put the cells outside; in the
-  Yosemite-box remainder, the precipitation and Tmax anomalies.
+  Yosemite-box remainder, the precipitation and Tmax anomalies, then
+  SPEI4.
 - **The Yosemite-box remainder is much closer to the pilots than the Tahoe
-  box is.** A quarter of its complete cells lie inside the AOA even with the
-  full 2020–22 forcing (24 / 20%), against none in `stanislaus`. It shares
+  box is.** About a fifth of its complete cells lie inside the AOA even with
+  the full 2020–22 forcing (22 / 21%), against none in `stanislaus`. It shares
   the pilots' drought climate.
 - **The strata are covered differently.** In `yosemite_rest` the high
   stratum (above 2,813 m) is the least covered (60 / 54% without climate).
@@ -3903,7 +4224,7 @@ The mean CWD anomaly gives the same shares as the cumulative one. The
   - no-climate AOA, inside: 62.8% of the Tahoe-box test cells and 60.1% of
     the Yosemite-box ones;
   - inside with the 2020–22 forcing: none of the Tahoe-box test cells and
-    24% of the complete Yosemite-box ones.
+    22% of the complete Yosemite-box ones.
 
 ### 48. How did the 2020–22 drought differ from 2012–16? (`hls_results/drought_kind/`)
 
@@ -4063,23 +4384,23 @@ NIRv):
 
 | Site | Cycle-2 response | 2017–19 base | 2008–11 base |
 |---|---|---|---|
-| NEON | resistance | +0.098 / +0.134 | +0.351 / +0.242 |
-| | resilience | +0.058 / +0.069 | +0.459 / +0.278 |
-| | recovery | +0.067 / +0.035 | (same) |
-| `sierra_nf` | resistance | +0.087 / +0.160 | +0.521 / +0.390 |
-| | resilience | +0.081 / +0.081 | +0.441 / +0.296 |
-| | recovery | +0.134 / +0.094 | (same) |
+| NEON | resistance | +0.100 / +0.134 | +0.352 / +0.239 |
+| | resilience | +0.058 / +0.070 | +0.459 / +0.281 |
+| | recovery | +0.068 / +0.035 | (same) |
+| `sierra_nf` | resistance | +0.086 / +0.157 | +0.520 / +0.392 |
+| | resilience | +0.081 / +0.079 | +0.441 / +0.297 |
+| | recovery | +0.132 / +0.095 | (same) |
 
 **Depletion vs overshoot** (cycle-2 NDMI resistance; R² gain over Env+S
 [95% CI]; partial ρ):
 
 | Added to Env+S | NEON (3,830) | `sierra_nf` (20,796) |
 |---|---|---|
-| lidar-tree canopy loss 2013 → 2019 | +0.006 [−0.003, +0.016]; ρ −0.06 [−0.12, +0.01] | — |
-| GEDI-fused height change 2015 → 2019 | +0.003 [−0.010, +0.018]; ρ +0.01 | +0.007 [+0.001, +0.015]; ρ −0.03 [−0.06, 0.00] |
-| overshoot (positive cycle-1 resilience) | +0.007 [−0.004, +0.019]; ρ +0.01 | +0.040 [+0.027, +0.053]; ρ +0.12 [+0.09, +0.15] |
-| cycle-1 resistance | +0.051 [+0.027, +0.084]; ρ +0.13 [+0.03, +0.22] | +0.058 [+0.046, +0.071]; ρ +0.17 [+0.13, +0.21] |
-| all | +0.072 [+0.036, +0.118] | +0.070 [+0.054, +0.087] |
+| lidar-tree canopy loss 2013 → 2019 | +0.008 [+0.000, +0.018]; ρ −0.07 [−0.13, −0.00] | — |
+| GEDI-fused height change 2015 → 2019 | −0.001 [−0.013, +0.014]; ρ +0.01 | +0.010 [+0.003, +0.018]; ρ −0.04 [−0.07, −0.00] |
+| overshoot (positive cycle-1 resilience) | +0.002 [−0.008, +0.013]; ρ +0.05 [−0.02, +0.11] | +0.040 [+0.028, +0.054]; ρ +0.11 [+0.08, +0.14] |
+| cycle-1 resistance | +0.044 [+0.018, +0.079]; ρ +0.08 [−0.01, +0.17] | +0.062 [+0.049, +0.075]; ρ +0.16 [+0.12, +0.20] |
+| all | +0.078 [+0.044, +0.123] | +0.074 [+0.059, +0.091] |
 
 **Reading.**
 - **The reversal is stronger than mean reversion alone.** With the same
@@ -4103,16 +4424,22 @@ NIRv):
   2017–19 baseline Leg adds +0.06 to +0.16 to every cycle-2 response. On the
   2008–11 baseline it adds +0.24 to +0.52 to resistance and resilience,
   which then share their baseline with the cycle-1 responses. The
-  baseline-free gain is the recovery row: +0.035 to +0.134.
+  baseline-free gain is the recovery row: +0.035 to +0.132.
 - **Neither depletion nor overshoot explains the legacy effect.**
-  - Canopy loss measured by lidar or by the GEDI-fused height adds nothing
-    at either pilot.
+  - Canopy loss adds at most 0.01 at either pilot. The NEON lidar-tree
+    loss (+0.008, partial ρ −0.07) and the `sierra_nf` GEDI-fused height
+    change (+0.010, partial ρ −0.04) have CIs that only just exclude 0, and
+    the two measures point in opposite directions: more lidar-tree loss
+    goes with less 2020–22 resistance, and more height loss with more. The
+    GEDI-fused change adds nothing at NEON.
   - Overshoot adds +0.04 at `sierra_nf` with a positive partial ρ: more
     2017–19 overshoot, more resistance in 2020–22. That is the opposite of
     a structural overshoot that a later drought pares back. At NEON it adds
     nothing.
-  - What carries the legacy effect is cycle-1 resistance itself (partial ρ
-    +0.13 / +0.17): cells that held up in 2012–16 held up again.
+  - What carries the legacy effect is cycle-1 resistance itself (R² gain
+    +0.044 / +0.062; partial ρ +0.16 at `sierra_nf`, +0.08 at NEON with a
+    CI touching 0 on its 3,830 cells): cells that held up in 2012–16 held
+    up again.
 - **For the legacy rule.** Report legacy gains on the cycle-2 recovery, or
   on responses that share no window with cycle 1, next to the 2017–19-based
   ones. Read the resilience reversal as at most partly a dampening effect.
@@ -4127,14 +4454,16 @@ NIRv):
     −0.003 [−0.005, −0.002]; NIRv −0.022 [−0.029, −0.016]) and recovered
     more (+0.013 and +0.042).
   - **Beyond Env+S.** The flag adds nothing (R² gain ≤ +0.001; partial ρ
-    −0.014 / −0.015). Their 1999 → 2004 NDMI change adds ≤ +0.002 (partial
-    ρ +0.04 / 0.00; 179,919 cells).
+    −0.002 / −0.004, both CIs spanning 0). Their 1999 → 2004 NDMI change
+    adds ≤ +0.001 (partial ρ +0.03 / 0.00; 179,919 cells).
   - **Reading.** At 90 m within the Yosemite-box remainder, exposure to the
     earlier drought did not dampen the 2012–16 canopy loss. The dampening
     they report is regional, mostly south of these sites.
-  - **SPEI4 caveat.** SPEI4 of water year 2015 is −inf in much of the
-    Yosemite and Tahoe boxes. Cycle-1 `spei4_min_dr` is therefore missing
-    for 66% of these cells, and the GBM takes it as missing.
+  - **SPEI4.** These models use the finite SPEI of §54, so cycle-1
+    `spei4_min_dr` is present for every cell. With the earlier gamma SPEI it
+    was missing for 66% of them, and the flag then had a small negative
+    partial ρ (−0.014 / −0.015) whose CI excluded 0. That residual is gone;
+    the reading does not change.
 
 ### 50. Is the mortality trait gain a matter of forest composition? (`hls_results/mortality_composition/`)
 
@@ -4153,8 +4482,9 @@ ladder within composition groups, splits the structural-carbon sign of
 - **Targets.** The lidar-tree cohort (HS) on all 6,866 lidar cells and on
   the 4,028 common cells, and the NAIP-based cohort (Stovall) on the
   common cells (§41).
-- **Sanity check.** The `hgb` ladder on all cells reproduces §41 to the
-  last digit: +T 0.079, +L 0.127, +L+T 0.021, +L+Tres −0.002.
+- **Sanity check.** Under the earlier gamma SPEI, the `hgb` ladder on all
+  cells reproduced §41 to the last digit (+T 0.079, +L 0.127, +L+T 0.021,
+  +L+Tres −0.002). That check was not repeated with the GEV SPEI.
 - **Composition groups** (LANDFIRE 2014 EVT shares of the valid pixels):
   - conifer cells: ≥ 0.5 conifer, the held-out test-cell rule of §39.
     That is 6,056 of 6,866 cells, and 3,482 of the 4,028 common cells.
@@ -4174,9 +4504,9 @@ ladder within composition groups, splits the structural-carbon sign of
     Env+S+L, over all cells. Its within-stratum ρ with mortality is taken
     within each agent group: aridity tercile × 200 m strata of ≥ 30 cells,
     500 block draws.
-  - With ≥ 30-cell strata the all-cell values (+0.105, +0.122, +0.147 on
-    Env+S) differ slightly from §45's ≥ 100-cell strata (+0.113, +0.119,
-    +0.150).
+  - With ≥ 30-cell strata the all-cell values (+0.113, +0.121, +0.140 on
+    Env+S) differ slightly from §45's ≥ 100-cell strata (+0.122, +0.119,
+    +0.145).
 - **Density forms**, from the live 2013 lidar trees per 90 m cell:
   - stems per ha;
   - host-density proxies: stems × EVT pine share, and stems × EVT fir
@@ -4194,80 +4524,101 @@ seeds 1–3):
 
 | Target | Cells | n | Env+S R² | +T over Env+S | +L over Env+S | +L+T over +L | **+L+Tres over +L** |
 |---|---|---|---|---|---|---|---|
-| HS, all | all | 6,866 | 0.38 | +0.095 [0.048, 0.155] | +0.143 | +0.010 [−0.011, 0.030] | **−0.000** [−0.013, 0.013] |
-| | conifer | 6,056 | 0.41 | +0.085 [0.057, 0.116] (0.075–0.104) | +0.111 | +0.029 [0.012, 0.047] (0.010–0.056) | **+0.008** [−0.004, 0.022] (−0.018 to +0.025) |
-| | pine | 1,159 | 0.27 | **+0.192** [0.138, 0.249] | +0.293 | +0.040 [0.008, 0.073] | +0.007 [−0.009, 0.024] |
-| | fir | 4,771 | 0.17 | +0.044 [0.024, 0.066] | +0.043 | +0.013 [−0.007, 0.035] | +0.003 [−0.010, 0.017] |
-| | white fir | 1,518 | 0.09 | +0.062 [0.023, 0.099] | +0.048 | +0.022 [−0.018, 0.062] | +0.031 [−0.015, 0.072] |
-| HS, common | all | 4,028 | 0.44 | +0.104 [0.066, 0.143] | +0.154 | +0.031 [0.017, 0.046] | +0.003 [−0.009, 0.015] |
-| | conifer | 3,482 | 0.42 | +0.096 [0.051, 0.143] (0.113–0.152) | +0.150 | +0.024 [0.009, 0.041] (0.021–0.041) | +0.022 [0.009, 0.037] (−0.005 to +0.019) |
-| | pine | 880 | 0.27 | **+0.160** [0.064, 0.258] | +0.306 | +0.024 [−0.011, 0.062] | +0.015 [−0.008, 0.038] |
-| | fir | 2,523 | 0.13 | +0.039 [0.011, 0.071] | +0.039 | +0.044 [0.022, 0.067] | −0.005 [−0.024, 0.015] |
-| | white fir | 829 | −0.01 | +0.037 [0.008, 0.071] | +0.033 | −0.001 [−0.039, 0.034] | +0.001 [−0.023, 0.025] |
-| Stovall, common | all | 4,028 | 0.43 | +0.079 [0.054, 0.109] | +0.124 | +0.016 [−0.003, 0.035] | +0.003 [−0.014, 0.023] |
-| | conifer | 3,482 | 0.36 | +0.076 [0.032, 0.118] (0.041–0.088) | +0.149 | −0.001 [−0.033, 0.028] (0.025–0.032) | −0.015 [−0.041, 0.009] (−0.013 to +0.006) |
-| | pine | 880 | 0.13 | **+0.112** [0.016, 0.201] | +0.218 | −0.004 [−0.096, 0.057] | +0.001 [−0.093, 0.078] |
-| | fir | 2,523 | 0.34 | +0.068 [0.015, 0.132] | +0.098 | +0.040 [0.016, 0.070] | +0.024 [0.002, 0.050] |
-| | white fir | 829 | 0.27 | +0.097 [0.019, 0.178] | +0.203 | +0.017 [−0.011, 0.057] | +0.022 [−0.007, 0.052] |
+| HS, all | all | 6,866 | 0.40 | +0.078 [0.040, 0.124] | +0.129 | +0.028 [0.013, 0.042] | **−0.001** [−0.017, 0.013] |
+| | conifer | 6,056 | 0.42 | +0.073 [0.048, 0.100] (0.073–0.111) | +0.108 | +0.026 [0.011, 0.044] (0.012–0.023) | **+0.002** [−0.014, 0.014] (−0.015 to −0.003) |
+| | pine | 1,159 | 0.28 | **+0.177** [0.113, 0.234] | +0.289 | +0.037 [0.007, 0.062] | −0.019 [−0.052, 0.011] |
+| | fir | 4,771 | 0.19 | +0.047 [0.023, 0.074] | +0.041 | +0.019 [0.002, 0.039] | −0.008 [−0.022, 0.006] |
+| | white fir | 1,518 | 0.11 | +0.061 [0.032, 0.093] | +0.036 | +0.048 [0.009, 0.085] | +0.033 [−0.008, 0.072] |
+| HS, common | all | 4,028 | 0.45 | +0.084 [0.045, 0.125] | +0.141 | +0.028 [0.012, 0.043] | +0.014 [0.003, 0.027] |
+| | conifer | 3,482 | 0.39 | +0.119 [0.079, 0.166] (0.082–0.105) | +0.176 | +0.032 [0.018, 0.050] (0.020–0.028) | +0.018 [0.005, 0.034] (−0.008 to +0.009) |
+| | pine | 880 | 0.21 | **+0.215** [0.123, 0.324] | +0.367 | +0.039 [0.004, 0.076] | +0.001 [−0.041, 0.040] |
+| | fir | 2,523 | 0.15 | +0.051 [0.020, 0.080] | +0.021 | +0.037 [0.014, 0.060] | +0.006 [−0.014, 0.026] |
+| | white fir | 829 | 0.05 | −0.031 [−0.091, 0.028] | −0.015 | +0.002 [−0.054, 0.048] | +0.026 [−0.019, 0.069] |
+| Stovall, common | all | 4,028 | 0.45 | +0.078 [0.048, 0.111] | +0.115 | +0.020 [0.001, 0.040] | +0.003 [−0.020, 0.024] |
+| | conifer | 3,482 | 0.37 | +0.094 [0.056, 0.132] (0.053–0.085) | +0.141 | +0.019 [−0.016, 0.049] (−0.005 to +0.046) | −0.005 [−0.034, 0.018] (−0.024 to +0.020) |
+| | pine | 880 | 0.07 | **+0.140** [0.053, 0.224] | +0.302 | +0.000 [−0.072, 0.058] | −0.051 [−0.136, 0.030] |
+| | fir | 2,523 | 0.33 | +0.051 [0.013, 0.095] | +0.129 | +0.028 [0.004, 0.057] | +0.003 [−0.028, 0.034] |
+| | white fir | 829 | 0.41 | +0.015 [−0.067, 0.103] | +0.075 | +0.026 [−0.027, 0.068] | +0.039 [0.003, 0.079] |
 
 **Structural carbon and mortality by dominant ADS agent** (within-stratum
 ρ [95% CI], cells; MPB has 55 common cells, too few to estimate):
 
 | Agent | Residual on | HS, all | HS, common | Stovall, common |
 |---|---|---|---|---|
-| all cells | Env+S | +0.105 [0.062, 0.145] (6,731) | +0.122 [0.072, 0.171] (3,924) | +0.147 [0.094, 0.200] |
-| | Env+S+L | +0.067 [0.018, 0.107] | +0.074 [0.023, 0.127] | +0.101 [0.048, 0.150] |
-| fir engraver | Env+S | +0.077 [0.032, 0.141] (3,984) | +0.108 [0.051, 0.176] (2,190) | +0.140 [0.067, 0.205] |
-| | Env+S+L | **+0.055** [0.009, 0.119] | **+0.079** [0.016, 0.153] | **+0.117** [0.043, 0.181] |
-| WPB | Env+S | +0.162 [0.061, 0.249] (1,229) | +0.136 [0.029, 0.241] (948) | +0.138 [0.009, 0.259] |
-| | Env+S+L | +0.037 [−0.051, 0.125] | +0.012 [−0.089, 0.120] | +0.026 [−0.084, 0.135] |
-| MPB | Env+S | +0.145 [0.047, 0.232] (391) | – | – |
-| | Env+S+L | **+0.135** [0.045, 0.205] | – | – |
-| other | Env+S | +0.086 [−0.054, 0.216] (503) | +0.084 [−0.054, 0.289] (301) | +0.220 [0.121, 0.311] |
-| | Env+S+L | +0.034 [−0.102, 0.165] | +0.063 [−0.098, 0.291] | +0.103 [−0.006, 0.217] |
-| no mapped mortality | Env+S | +0.099 [−0.057, 0.206] (560) | +0.030 [−0.101, 0.149] (392) | +0.077 [−0.109, 0.253] |
+| all cells | Env+S | +0.113 [0.071, 0.151] (6,731) | +0.121 [0.070, 0.170] (3,924) | +0.140 [0.085, 0.193] |
+| | Env+S+L | +0.071 [0.028, 0.108] | +0.071 [0.022, 0.121] | +0.096 [0.041, 0.146] |
+| fir engraver | Env+S | +0.094 [0.049, 0.151] (3,984) | +0.116 [0.061, 0.182] (2,190) | +0.148 [0.075, 0.217] |
+| | Env+S+L | **+0.065** [0.020, 0.123] | **+0.085** [0.025, 0.153] | **+0.122** [0.049, 0.189] |
+| WPB | Env+S | +0.146 [0.040, 0.243] (1,229) | +0.125 [0.008, 0.246] (948) | +0.112 [−0.032, 0.255] |
+| | Env+S+L | +0.027 [−0.069, 0.115] | −0.004 [−0.110, 0.111] | +0.001 [−0.127, 0.125] |
+| MPB | Env+S | +0.132 [0.029, 0.216] (391) | – | – |
+| | Env+S+L | +0.095 [−0.011, 0.152] | – | – |
+| other | Env+S | +0.088 [−0.036, 0.197] (503) | +0.087 [−0.063, 0.287] (301) | +0.235 [0.138, 0.337] |
+| | Env+S+L | +0.038 [−0.096, 0.161] | +0.056 [−0.106, 0.282] | +0.116 [0.019, 0.226] |
+| no mapped mortality | Env+S | +0.083 [−0.087, 0.206] (560) | +0.039 [−0.090, 0.170] (392) | +0.054 [−0.131, 0.228] |
 
 Mean mortality (HS, all) is highest in WPB cells: 0.41, against 0.24 in
 fir-engraver cells and 0.16 with no mapped mortality.
 
 **Density forms** (all cells / conifer cells):
-- **None adds skill to lidar.** Every R² gain lies between −0.018 and
-  +0.018 over Env+S+L− or Env+S+L, and most CIs span 0. The two that
-  exclude 0 point in opposite directions.
+- **None adds skill to lidar.** Every R² gain lies between −0.029 and
+  +0.014 over Env+S+L− or Env+S+L, and most CIs span 0. The seven that
+  exclude 0 point in both directions (three up to +0.014, four down to
+  −0.029).
 - **The tree count adds nothing.** Dropping it from L changes Env+S+L R²
-  by at most 0.02 either way (HS, all: 0.525 vs 0.528).
+  by at most 0.008 either way (HS, all: 0.536 vs 0.532).
 - **Within-stratum partial ρ:**
 
   | Form | Partial ρ, range over the six runs | Raw ρ (all / conifer cells) |
   |---|---|---|
-  | fir host-density proxy | +0.03 to +0.09, positive in every run | +0.12 / +0.10 |
-  | stems per ha | +0.04 to +0.08 | +0.08 / +0.07 |
-  | CCTH | −0.02 to +0.05, mixed sign | +0.09 / +0.15 |
-  | pine host-density proxy | −0.04 to +0.04 | −0.00 / −0.07 |
+  | fir host-density proxy | +0.04 to +0.08, positive in every run | +0.12 / +0.10 |
+  | stems per ha | +0.04 to +0.09 | +0.08 / +0.07 |
+  | CCTH | −0.02 to +0.04, mixed sign | +0.09 / +0.15 |
+  | pine host-density proxy | −0.05 to +0.04 | −0.00 / −0.07 |
+
+**Rerun with the GEV SPEI (§54).** Cell counts are unchanged. Changes in
+whether a CI clears 0, against the run with the earlier SPEI:
+- HS on all cells: +L+T over +L is now +0.028 [0.013, 0.042] (was
+  +0.010, n.s.); Tres beyond lidar stays about 0.
+- HS on the common cells: Tres beyond lidar is +0.014 [0.003, 0.027] over
+  all cells (was +0.003) and +0.018 [0.005, 0.034] over conifer cells
+  (was +0.022). Under the shuffled assignments the conifer value ranges
+  from −0.008 to +0.009.
+- Fir cells: Stovall's Tres is now +0.003 (was +0.024 [0.002, 0.050]).
+  In white-fir cells, Stovall's Tres is now +0.039 [0.003, 0.079], and
+  traits alone no longer add over Env+S in the 829 common white-fir
+  cells under either product.
+- Agents: beyond lidar the MPB value is now +0.095 [−0.011, 0.152] (was
+  +0.135, CI above 0). Stovall's "other" value now clears 0 (+0.116).
+  Stovall's WPB value on Env+S no longer does (+0.112).
 
 **Reading.**
 - **Lidar absorbs the mortality trait gain within conifers too.** On
-  conifer cells, traits add 0.04–0.15 over Env+S and 0.00–0.02 beyond the
-  lidar trees under both products. The conifer rule removes only 12–14% of
-  the cells, so at NEON the absorption is not height standing in for oak
-  against conifer.
+  conifer cells, traits add 0.05–0.12 over Env+S and −0.02 to +0.02
+  beyond the lidar trees under both products and every fold assignment.
+  The one default-assignment CI above 0 (HS common, +0.018) does not
+  survive the shuffled assignments. The conifer rule removes only 12–14%
+  of the cells, so at NEON the absorption is not height standing in for
+  oak against conifer.
 - **The gain is largest in pine stands, and lidar takes it there too.**
-  Pine cells have the largest trait gain (+0.11 to +0.19) and the largest
-  lidar gain (+0.22 to +0.31). Tres beyond lidar is +0.00 to +0.02.
-  - Fir cells have small gains (+0.04 to +0.07).
-  - The only fir residual gain whose CI clears 0 is Stovall's +0.024
-    [0.002, 0.050].
-- **The structural-carbon mortality sign is positive under every agent.**
-  It is never negative.
-  - Beyond lidar it holds in fir-engraver cells (+0.06 to +0.12, every CI
-    above 0) and in MPB cells (+0.14).
-  - It falls to 0 in WPB cells (+0.01 to +0.04): there the association is
-    carried by stand structure.
+  Pine cells have the largest trait gain (+0.14 to +0.22) and the largest
+  lidar gain (+0.29 to +0.37). Tres beyond lidar is −0.05 to +0.00.
+  - Fir cells have small gains (+0.05).
+  - No fir residual gain clears 0. The only composition-group residual
+    gain that does is Stovall's in the 829 white-fir cells, +0.039
+    [0.003, 0.079].
+- **The structural-carbon mortality sign is positive under every agent
+  on Env+S.** Beyond lidar only one value is negative, −0.004 (WPB, HS
+  common, n.s.).
+  - Beyond lidar it holds in fir-engraver cells (+0.07 to +0.12, every CI
+    above 0). In MPB cells (+0.10) the CI now reaches 0.
+  - It falls to about 0 in WPB cells (−0.00 to +0.03): there the
+    association is carried by stand structure.
 - **No density form matters beyond tree height and crown size.**
   - Stem density, CCTH and the host-density proxies add no skill to the
     lidar trees.
   - The fir host-density proxy has the most consistent residual
-    association with mortality (partial ρ +0.03 to +0.09).
+    association with mortality (partial ρ +0.04 to +0.08).
   - CCTH's raw association (+0.09 to +0.15) is taken up by the lidar
     height and crown variables.
 
@@ -4322,8 +4673,12 @@ cells as in the trait ladders (NEON 44,079; `sierra_nf` 58,676).
     Env+S+Leg. Averaged over fold seeds 11–15 with paired CIs, as in the
     averaged rule.
 - **Check.** The unadjusted Env+S → +T step rerun with the default GBM
-  reproduces `response_traits{,_sierra}`: +0.065 / +0.046 (NEON) and
-  +0.089 / +0.073 (`sierra_nf`) for NDMI / NIRv.
+  reproduces `response_traits{,_sierra}` (§2): +0.057 / +0.037 (NEON) and
+  +0.087 / +0.069 (`sierra_nf`) for NDMI / NIRv.
+- **SPEI.** These results use the GEV SPEI (§54). The first run used the
+  earlier gamma SPEI. The counterfactual, the censoring shares and the
+  cell counts do not involve SPEI and are unchanged; the ladders, the
+  directions and the cycle-2 gains moved as noted below.
 
 **Limits of the counterfactual.**
 - Within 2008–11 the 1 km block CV R² is 0.61–0.73 (median over forest
@@ -4343,40 +4698,47 @@ T / Tres over the base):
 
 | Target | NEON, Env+S (44,019–44,079) | `sierra_nf`, Env+S (58,555–58,676) | NEON lidar cells, Env+S+L (6,855–6,866) |
 |---|---|---|---|
-| NDMI recovery | +0.070 [0.061, 0.078] / +0.053 [0.044, 0.062] | +0.091 [0.083, 0.100] / +0.075 [0.068, 0.082] | +0.074 [0.054, 0.095] / +0.043 [0.025, 0.064] |
-| adjusted | +0.079 [0.070, 0.089] / +0.059 [0.050, 0.068] | +0.093 [0.085, 0.101] / +0.079 [0.072, 0.087] | +0.063 [0.043, 0.082] / +0.042 [0.020, 0.063] |
-| post departure | +0.066 [0.057, 0.076] / +0.047 [0.039, 0.056] | +0.061 [0.054, 0.068] / +0.051 [0.044, 0.057] | +0.019 [0.006, 0.032] / **−0.013** [−0.030, 0.002] |
-| NIRv recovery | +0.055 [0.046, 0.065] / +0.039 [0.031, 0.048] | +0.082 [0.073, 0.093] / +0.068 [0.060, 0.078] | +0.088 [0.059, 0.119] / +0.077 [0.051, 0.104] |
-| adjusted | +0.057 [0.047, 0.067] / +0.044 [0.036, 0.054] | +0.074 [0.065, 0.082] / +0.063 [0.056, 0.072] | +0.069 [0.043, 0.094] / +0.041 [0.016, 0.066] |
-| post departure | +0.044 [0.038, 0.050] / +0.029 [0.024, 0.035] | +0.046 [0.041, 0.052] / +0.035 [0.030, 0.041] | +0.037 [0.024, 0.051] / **+0.009** [−0.004, 0.020] |
+| NDMI recovery | +0.062 [0.054, 0.071] / +0.044 [0.036, 0.052] | +0.091 [0.083, 0.099] / +0.079 [0.072, 0.086] | +0.064 [0.043, 0.084] / +0.045 [0.029, 0.062] |
+| adjusted | +0.070 [0.061, 0.080] / +0.052 [0.043, 0.061] | +0.094 [0.086, 0.103] / +0.079 [0.071, 0.086] | +0.073 [0.051, 0.095] / +0.049 [0.027, 0.071] |
+| post departure | +0.061 [0.053, 0.071] / +0.040 [0.032, 0.049] | +0.059 [0.052, 0.065] / +0.050 [0.044, 0.057] | +0.021 [0.008, 0.034] / **−0.009** [−0.024, 0.005] |
+| NIRv recovery | +0.040 [0.031, 0.048] / +0.026 [0.019, 0.033] | +0.084 [0.075, 0.093] / +0.069 [0.061, 0.077] | +0.054 [0.027, 0.083] / +0.044 [0.020, 0.067] |
+| adjusted | +0.038 [0.029, 0.047] / +0.027 [0.020, 0.034] | +0.070 [0.062, 0.078] / +0.061 [0.054, 0.069] | +0.065 [0.044, 0.087] / +0.057 [0.037, 0.081] |
+| post departure | +0.034 [0.028, 0.040] / +0.021 [0.016, 0.027] | +0.044 [0.039, 0.050] / +0.035 [0.030, 0.040] | +0.040 [0.024, 0.059] / **+0.012** [−0.001, 0.026] |
+
+With the GEV SPEI the NEON gains are smaller than in the first run (NDMI
+Tres +0.053 → +0.044, NIRv +0.039 → +0.026), as in §2. The `sierra_nf`
+gains moved by ≤ 0.004.
 
 **Directions** (within-stratum ρ [95% CI]):
 - **Residual N.** NDMI recovery +0.19 (NEON), +0.22 (`sierra_nf`);
-  adjusted +0.18 and +0.22; post departure +0.12 and +0.15.
+  adjusted +0.19 and +0.22; post departure +0.12 and +0.16.
 - **Structural-carbon score.** NDMI recovery −0.17 [−0.20, −0.14] (NEON),
   −0.19 [−0.21, −0.17] (`sierra_nf`); adjusted −0.17 and −0.19; post
-  departure −0.14 and −0.15.
+  departure −0.15 and −0.15.
 - On the lidar cells, Env+S+L residuals: StructC −0.17 (recovery), −0.16
-  (adjusted), −0.11 [−0.16, −0.05] (post departure). Every CI is below 0.
+  (adjusted), −0.11 [−0.16, −0.06] (post departure). Every CI is below 0.
 
 **Recovery-window wetness.**
 - **Little variation within a site.** The 2017–19 PPT was 1.22–1.24 of
   normal across NEON and 1.28–1.33 across `sierra_nf` (5–95%).
-- **Wr adds little skill.** Over Env+S, NDMI +0.007 / −0.001 and NIRv
-  +0.028 / +0.004 (NEON / `sierra_nf`).
-- **The Tres gain beyond Env+S+Wr is unchanged.** NDMI +0.048 / +0.079
-  against +0.053 / +0.075 over Env+S. NIRv +0.026 / +0.069 against
-  +0.039 / +0.068.
+- **Wr adds little skill.** Over Env+S, NDMI +0.000 / +0.004 and NIRv
+  +0.004 / +0.007 (NEON / `sierra_nf`). In the first run Wr added +0.028
+  to NEON NIRv recovery; with the GEV SPEI that gain is gone.
+- **The Tres gain beyond Env+S+Wr is unchanged.** NDMI +0.046 / +0.078
+  against +0.044 / +0.079 over Env+S. NIRv +0.027 / +0.063 against
+  +0.026 / +0.069.
 - **N × wetness** (residual N's ρ with recovery, wet minus dry tercile):
-  - NEON, PPT terciles: NDMI −0.035 [−0.097, 0.021], NIRv −0.078
-    [−0.133, −0.015]; N's ρ is *weaker* in the wetter third.
-  - `sierra_nf`, PPT terciles: +0.041 [0.000, 0.076] and +0.037 [−0.003,
-    0.075].
-  - CWD-anomaly terciles: −0.036 to +0.049, every CI spanning 0.
-  - With N residualized on Env+S+Wr the pattern is the same.
-- **SHAP.** N's interaction with the 2017–19 PPT ratio ranks 18th–23rd
-  of its partners, except for NIRv at NEON, where it ranks 2nd. Its
-  interaction with the CWD anomaly ranks 25th–36th.
+  - NEON, PPT terciles: NDMI −0.032 [−0.091, 0.022], NIRv −0.057
+    [−0.113, 0.003]; N's ρ is, if anything, *weaker* in the wetter third.
+    The NIRv CI now reaches 0 (was −0.078 [−0.133, −0.015]).
+  - `sierra_nf`, PPT terciles: +0.036 [−0.006, 0.071] and +0.033 [−0.005,
+    0.070].
+  - CWD-anomaly terciles: −0.016 to +0.052, every CI spanning 0.
+  - With N residualized on Env+S+Wr the pattern is the same. The only CI
+    that excludes 0 there is NEON NIRv by PPT, −0.059 [−0.112, −0.001].
+- **SHAP.** N's interaction with the 2017–19 PPT ratio ranks 16th–27th
+  of its partners, except for NIRv at NEON, where it ranks 4th. Its
+  interaction with the CWD anomaly ranks 26th–38th.
 
 **Censoring.**
 - **Most cells are "not back by 2019".**
@@ -4387,27 +4749,31 @@ T / Tres over the base):
   | `sierra_nf` | 8.4 / 19.4 / **72.2%** | 74.0% |
 
 - **The trait gain holds in every group** (NDMI recovery, T / Tres):
-  - censored: +0.087 / +0.065 (NEON, 26,109 cells), +0.096 / +0.083
+  - censored: +0.079 / +0.054 (NEON, 26,109 cells), +0.092 / +0.077
     (`sierra_nf`, 42,381);
-  - recovered: +0.053 / +0.042 (14,914), +0.127 / +0.100 (11,390);
-  - unimpacted: +0.135 / +0.127 (3,056), +0.082 / +0.060 (4,905).
-  - StructC's ρ is negative in every group (−0.06 to −0.22). Residual N's
+  - recovered: +0.049 / +0.036 (14,914), +0.125 / +0.106 (11,390);
+  - unimpacted: +0.127 / +0.101 (3,056), +0.099 / +0.079 (4,905).
+  - StructC's ρ is negative in every group (−0.06 to −0.21). Residual N's
     is positive in all but `sierra_nf`'s unimpacted cells (+0.05, CI
     reaching 0).
 - **For the next drought the flag adds very little** (cycle-2 cells,
   54% / 64% censored in cycle 1; ΔR² over Env+S+Leg, mean of 5 fold
   assignments):
-  - NEON: NDMI recovery +0.010 [0.007, 0.013], resilience +0.006, NIRv
-    resistance +0.003, NDMI resistance +0.000. Recovery time instead of
-    the flag gives up to +0.015 (recovery) and +0.008 (resistance).
-  - `sierra_nf`: +0.002 to +0.003 for recovery, resilience and NDMI
-    resistance. Only resistance has a CI above 0 (flag: NDMI; recovery
-    time: NDMI and NIRv).
+  - NEON: NDMI recovery +0.011 [0.007, 0.016], resilience +0.006, NIRv
+    resistance +0.002, NDMI resistance +0.002 (n.s.). Recovery time
+    instead of the flag gives up to +0.012 (recovery) and +0.008
+    (resistance).
+  - `sierra_nf`: −0.003 to +0.003. Only resilience has a CI above 0 with
+    the flag (+0.003), and only NIRv resistance with recovery time
+    (+0.004). In the first run NDMI resistance was the one with a CI above
+    0; it is now −0.003 (n.s.).
 
 **Reading.**
 - **The recovery trait gain is not an artefact of the wet recovery years.**
   - Removing a climate counterfactual leaves T and Tres unchanged or
-    larger at both sites, and on the NEON lidar cells.
+    larger for NDMI at both sites and on the NEON lidar cells. For NIRv
+    it changes them by at most 0.002 at NEON and lowers them by up to
+    0.014 at `sierra_nf`. Every CI stays above 0.
   - Adding the 2017–19 wetness leaves Tres unchanged.
   - The structural-carbon score keeps its negative sign under every
     variant.
@@ -4416,7 +4782,7 @@ T / Tres over the base):
     simple PPT/CWD/Tmax response, not every climate pathway.
 - **Post departure loses Tres beyond lidar.** Taken as the 2017–19 level
   against the counterfactual, the departure keeps its trait gain over
-  Env+S. Beyond the NEON 2013 trees, Tres is −0.013 (NDMI) and +0.009
+  Env+S. Beyond the NEON 2013 trees, Tres is −0.009 (NDMI) and +0.012
   (NIRv), both CIs spanning 0; T still adds +0.02 to +0.04. The residual
   traits carry recovery dynamics (the drought-to-post change) more than
   the post-drought level, which lidar structure already explains.
@@ -4431,7 +4797,7 @@ T / Tres over the base):
   were still below their baseline band in every year 2017–19.
   - Traits add skill in censored and recovered cells alike.
   - As a legacy term for 2020–22 the flag or recovery time adds at most
-    0.01–0.015 over the six cycle-1 responses. Most of what unfinished
+    about 0.01 over the six cycle-1 responses. Most of what unfinished
     recovery says about the next drought is already in Leg.
 
 ### 52. Does the trait direction depend on the flight date? (`hls_results/trait_date/`)
@@ -4468,18 +4834,20 @@ Env+S / Env+S+ASO):
 
 | Site | Year | n (Env+S / +ASO) | June | Spring | Fall |
 |---|---|---|---|---|---|
-| NEON | 2013 | 42,927 / 27,880 | −0.177 / −0.134 | −0.160 / −0.089 | — |
-| | 2014 | 26,603 / 12,514 | −0.196 / −0.158 | −0.134 / −0.054 | −0.189 / −0.127 |
-| | 2015 | 27,759 / 19,269 | −0.212 / −0.106 | −0.220 / −0.135 | −0.172 / −0.092 |
-| `sierra_nf` | 2013 | 56,499 / 47,053 | −0.187 / −0.123 | −0.167 / −0.101 | — |
-| | 2014 | 32,732 / 26,560 | −0.216 / −0.112 | −0.099 / −0.030 | −0.143 / −0.048 |
-| | 2015 | 50,820 / 41,764 | −0.208 / −0.126 | −0.192 / −0.116 | −0.150 / −0.098 |
-| `stanislaus` | 2013 | 49,332 | −0.122 | −0.120 | — |
-| | 2014 | 16,652 | −0.084 | +0.001 | −0.063 |
-| | 2015 | 34,777 | −0.143 | −0.128 | −0.043 |
+| NEON | 2013 | 42,927 / 27,880 | −0.178 / −0.129 | −0.161 / −0.087 | — |
+| | 2014 | 26,603 / 12,514 | −0.206 / −0.170 | −0.140 / −0.063 | −0.186 / −0.128 |
+| | 2015 | 27,759 / 19,269 | −0.210 / −0.105 | −0.223 / −0.134 | −0.169 / −0.093 |
+| `sierra_nf` | 2013 | 56,499 / 47,053 | −0.195 / −0.127 | −0.170 / −0.098 | — |
+| | 2014 | 32,732 / 26,560 | −0.221 / −0.116 | −0.111 / −0.045 | −0.147 / −0.052 |
+| | 2015 | 50,820 / 41,764 | −0.213 / −0.131 | −0.198 / −0.117 | −0.152 / −0.099 |
+| `stanislaus` | 2013 | 49,332 | −0.122 | −0.119 | — |
+| | 2014 | 16,652 | −0.086 | +0.001 | −0.062 |
+| | 2015 | 34,777 | −0.142 | −0.129 | −0.045 |
 
 Every CI excludes 0 except `stanislaus` spring 2014 [−0.04, +0.04].
-`trait_date.csv` has the CIs and the all-cell rows.
+`trait_date.csv` has the CIs and the all-cell rows. These are the GEV-SPEI
+(§54) values. The first run, with the earlier gamma SPEI, differed by at
+most 0.015 for the score (0.017 for any single trait), on the same cells.
 
 **Levels against June** (common cells, June SDs): fall lignin +1.5 to +3.8
 and fall cellulose +1.9 to +3.9 in every site and year. Spring is mixed
@@ -4490,13 +4858,14 @@ rank cells much as June does (ρ 0.3–0.9); fall N less so (0.1–0.7).
 
 | Site | N (June / spring / fall) | LMA | Chlorophyll |
 |---|---|---|---|
-| NEON | +0.15 to +0.19 / +0.12 to +0.16 / +0.06 to +0.09 | −0.13 to −0.18 / −0.04 to −0.15 / −0.04 | −0.10 to −0.11 / −0.05 to −0.06 / −0.08 to +0.01 |
-| `sierra_nf` | +0.19 to +0.22 / +0.11 to +0.16 / +0.09 to +0.11 | −0.16 to −0.19 / −0.02 to −0.14 / −0.05 to −0.08 | −0.08 to −0.10 / −0.02 to −0.06 / −0.04 to +0.03 |
-| `stanislaus` | 0.00 to +0.02 / −0.04 to +0.01 / −0.05 to 0.00 | +0.03 to +0.06 / +0.08 to +0.11 / +0.09 to +0.16 | −0.01 to +0.05 / −0.01 to +0.07 / +0.02 to +0.07 |
+| NEON | +0.15 to +0.19 / +0.12 to +0.16 / +0.06 to +0.08 | −0.14 to −0.17 / −0.04 to −0.14 / −0.03 to −0.04 | −0.11 / −0.04 to −0.06 / −0.08 to +0.01 |
+| `sierra_nf` | +0.19 to +0.22 / +0.12 to +0.16 / +0.08 to +0.10 | −0.16 to −0.19 / −0.03 to −0.14 / −0.05 to −0.08 | −0.08 to −0.10 / −0.03 to −0.06 / −0.04 to +0.03 |
+| `stanislaus` | 0.00 to +0.02 / −0.04 to +0.01 / −0.05 to 0.00 | +0.03 to +0.05 / +0.08 to +0.11 / +0.09 to +0.16 | −0.01 to +0.05 / −0.02 to +0.07 / +0.02 to +0.07 |
 
-The June 2013 rows match `trait_directions/directions.csv` (§14, §30):
-chlorophyll −0.098 NEON, −0.074 `sierra_nf`, +0.017 `stanislaus` [−0.005,
-+0.037].
+The June 2013 all-cell rows agree with `trait_directions/directions.csv`
+(§14, §30) to within 0.003; the cell sets differ by a few cells:
+chlorophyll −0.099 NEON, −0.072 `sierra_nf`, +0.015 `stanislaus` [−0.007,
++0.035].
 
 **Reading.**
 - **The structural-carbon direction does not depend on the flight date.**
@@ -4510,10 +4879,10 @@ chlorophyll −0.098 NEON, −0.074 `sierra_nf`, +0.017 `stanislaus` [−0.005,
   ranking stands much as June does (ρ 0.3–0.9). The score is a within-date contrast
   among stands, not a level.
 - **N's Yosemite-box direction holds at every date but weakens off June,**
-  most in fall (+0.06 to +0.11).
+  most in fall (+0.06 to +0.10).
 - **Chlorophyll does not open a Tahoe-box direction where N has none.** In
   the Yosemite box residual chlorophyll goes weakly with worse recovery in
-  June and spring (−0.02 to −0.11; fall −0.08 to +0.03). In the Tahoe box it is about 0 at every date (−0.01 to
+  June and spring (−0.03 to −0.11; fall −0.08 to +0.03). In the Tahoe box it is about 0 at every date (−0.01 to
   +0.07), like N. The box contrast is not an N-retrieval artefact that
   chlorophyll would avoid.
 
@@ -4743,8 +5112,21 @@ and the GBM took it as missing.
   - The 2014–16 minimum moves a lot even where the gamma was finite (ρ
     0.41–0.71; NEON median −3.39 → −2.57, `sierra_nf` −4.10 → −2.48).
     Those gamma fits sat just above their lower bound.
-  - Cycle-1 results that use `spei4_min_dr` (in Env) predate this change.
-    The fixed area of applicability (§47) uses no climate and is unchanged.
+  - Every result that uses SPEI (Env through `spei4_min_1416` or
+    `spei4_min_dr`, and the `*_sens` stress-response targets, which are
+    slopes on SPEI4) was rerun with the GEV SPEI. The sections above report
+    the rerun numbers and say where a conclusion changed. Stress response is
+    now defined in every cell, so its cell counts grew where the gamma SPEI
+    was −inf (e.g. Tahoe box 18,894 → 56,275 cells).
+  - The largest single change is the cycle-1 forcing itself: with a finite
+    2014–16 minimum, no 2020–22 pilot cell lies inside the 2012–16 area of
+    applicability (§44), and the cross-drought transfer is worse for every
+    learner (§32).
+  - The fixed area of applicability of the held-out sites (§47) uses no
+    climate and is unchanged. Sections that never read SPEI (§7, §10, §12,
+    §13, §26, §34, §39, §48, §53) were not rerun.
+  - The `*_mtbs_only` comparison dirs (Methods) predate the rerun and
+    still use the gamma SPEI.
 
 **Reading.**
 - **A GEV fitted by L-moments standardizes the water balance without
@@ -4765,18 +5147,18 @@ and the GBM took it as missing.
      in 2022.
    - Growing-season acquisitions resume in June 2024.
 2. **Continuous responses have headroom.** Climate, terrain and structure
-   leave 12–39% of the response variance unexplained after allowing for
+   leave 11–38% of the response variance unexplained after allowing for
    noise. The residual is spatially coherent at about 1 km: stands under the
    same forcing follow different trajectories.
 3. **Traits add to climate and structure for every response, at both
-   AOIs** (+0.02 to +0.09 R²).
+   AOIs** (+0.01 to +0.09 R²).
    - **For recovery the gain is robust to lidar structure.** Residual
-     traits add +0.025 to +0.048 over NEON 2013 trees, LVIS 2008 and the
+     traits add +0.024 to +0.049 over NEON 2013 trees, LVIS 2008 and the
      ASO composite, at NEON and `sierra_nf` (§5). Stress response also
-     survives (+0.021 to +0.028).
+     survives (+0.018 to +0.031).
    - It is not the green-fraction QC, dead canopy or post-2015 retrieval
      artifacts, and it holds for other recovery definitions. N and LMA
-     alone give 70% of it over lidar structure at NEON (§6).
+     alone give 61% of it over lidar structure at NEON (§6).
    - In the Yosemite box it follows leaf economics: high N and low LMA
      recover better. In the Tahoe box only the structural-carbon direction
      (high lignin, cellulose and fiber → worse recovery) replicates, and
@@ -4785,12 +5167,13 @@ and the GBM took it as missing.
      weaker drought signal (§9): Yosemite-box fir stands show it, and Tahoe
      fir stands do not. Structural carbon replicates in every test.
    - For mortality, the gain is traits standing in for structure. For
-     resistance and resilience, small residual gains (≤ +0.015) remain
-     with the larger lidar samples.
+     resistance and resilience, small residual gains (≤ +0.017; LVIS
+     resilience +0.026) remain with the larger lidar samples.
 4. **Trait change vs Landsat change.** For recovery, AVIRIS change beats
    Landsat change head to head. For every response the two are
    complementary. On top of climate, structure and Landsat change, AVIRIS
-   change adds about +0.01.
+   change adds +0.004 to +0.011 to every Landsat response, and +0.027 to
+   2013→2015 lidar mortality (not robust to fold assignment).
 5. **Site dependence.** Traits matter far more for mortality at SOAP than at
    TEAK. They do not matter more in drier cells.
 6. **Environment-only models do not transfer between droughts**, and the
@@ -4798,33 +5181,35 @@ and the GBM took it as missing.
 7. **Lidar.** Pre-drought airborne lidar exists for most of NEON (LVIS 2008
    and USFS/NCALM/NEON flights) but only 10% of `sierra_nf` and none of
    `stanislaus`. The ASO 2014–17 composite covers both Yosemite-box AOIs
-   and does not detectably encode the die-off. GEDI is too sparse at 90 m
-   (`lidar_coverage.md`).
+   and encodes the die-off only weakly (+0.015 to mortality beyond the
+   2013 lidar trees). GEDI is too sparse at 90 m (`lidar_coverage.md`).
 8. **Slow traits keep their spatial pattern 2013 → 2018** (ρ 0.76–0.89 for
    N, LMA and lignin in stable cells) but not their level (2018 N +1.2 SD).
    Applying 2013-trained models to 2018 traits needs per-date
    standardization (§7).
 9. **Post-drought traits help with the next drought** (§11). Within
-   2020–22, the 2018 traits add +0.015 to +0.041 beyond the first drought's
+   2020–22, the 2018 traits add +0.012 to +0.038 beyond the first drought's
    legacy at NEON and `sierra_nf`, and the N/LMA/lignin directions carry
    over. Transferring a model fitted on 2012–16 is still unreliable.
 10. **Not lidar, not autocorrelation, not scale.**
-    - Models with no lidar keep 92–100% of the lidar-reference skill (§15).
+    - Models with no lidar keep 93–102% of the lidar-reference skill (§15).
       Spectra recover lidar height and cover at ρ 0.79–0.88.
     - Trait gains survive a spatial-neighbourhood baseline in every area
       (§17).
-    - They hold at 30, 90 and 270 m (§19).
+    - The NDMI-recovery gains hold at 30, 90 and 270 m (§19). At 270 m the
+      NEON NIRv-recovery gain over ASO no longer clears 0.
 11. **Spaceborne-like sampling keeps most of the recovery signal** (§18):
-    85% for EMIT-like spectra and 95–102% for 30 m imaging-spectrometer-like
-    spectra, over lidar.
+    76–89% for EMIT-like spectra and 94–107% for 30 m
+    imaging-spectrometer-like spectra, over lidar.
     - In a paired test (§20), full spectra beat *simulated* Landsat bands
-      for NDMI recovery (+0.004 to +0.014 over lidar).
+      for NDMI recovery (+0.001 to +0.015 over lidar; the EMIT-like margin
+      clears 0 only at NEON over ASO).
     - They do not beat a real Landsat 8 scene. Trait proxies emulated from
       it match native AVIRIS over lidar at NEON and `sierra_nf`, and beat
       the EMIT-like configuration.
     - Without lidar, native AVIRIS traits still beat untrained Landsat
-      bands (+0.018 to +0.026).
-12. **Diversity is a small refinement** (≤ +0.016 beyond mean traits; §16).
+      bands (+0.014 to +0.025).
+12. **Diversity is a small refinement** (≤ +0.009 beyond mean traits; §16).
     AVIRIS-5 and AVIRIS-C agree in rank but not level (§12). EMIT gives 1–3
     growing-season views per cell per year (§13).
 13. **The reversed cross-drought ranking at `sierra_nf` is an elevation
@@ -4832,7 +5217,7 @@ and the GBM took it as missing.
     - The elevation gradient of every response flips between the two
       droughts.
     - Within elevation quartiles the transferred model ranks cells
-      correctly: NDMI recovery ρ +0.20 to +0.29, and +0.20 to +0.50 with
+      correctly: NDMI recovery ρ +0.14 to +0.31, and +0.14 to +0.50 with
       traits.
     - The Creek Fire edge and recent treatments do not explain it.
 14. **The Tahoe-box leaf-economics gap is not mortality agent, host or
@@ -4840,30 +5225,31 @@ and the GBM took it as missing.
     - In the Tahoe box, N and LMA stay near 0 in every ADS agent, host and
       timing group.
     - In the Yosemite box the direction holds in all of them.
-    - Structural carbon holds everywhere.
+    - Structural carbon holds everywhere except two groups of under 1,700
+      cells, where its CI spans 0.
 15. **Without lidar or local airborne training, spaceborne-like VSWIR beats
     one Landsat scene but not a multi-date Landsat block** (§23, NEON and
     `sierra_nf`).
-    - NDMI recovery over Env+S: EMIT-like +0.009 / +0.012 and 30 m +0.012
-      to +0.024 over the single scene. Against June + Jul–Sep composites
+    - NDMI recovery over Env+S: EMIT-like +0.007 / +0.011 and 30 m +0.009
+      to +0.023 over the single scene. Against June + Jul–Sep composites
       EMIT-like ties at both areas; the low-noise 30 m configuration is
-      ahead only at `sierra_nf` (+0.009). Native AVIRIS is ahead at both
-      (+0.007, +0.019).
-    - The no-lidar stack keeps 88–95% of the lidar-plus-AVIRIS reference
+      ahead only at `sierra_nf` (+0.010). Native AVIRIS is ahead at
+      `sierra_nf` (+0.020) and ties at NEON (+0.006, n.s.).
+    - The no-lidar stack keeps 89–95% of the lidar-plus-AVIRIS reference
       whatever the inputs; multi-date Landsat keeps as much as EMIT-like.
-      Only the low-noise 30 m configuration stays ahead of it (+0.015 to
-      +0.022).
+      Only the low-noise 30 m configuration stays ahead of it at NEON
+      (+0.010 to +0.021).
 16. **The structural-carbon direction is the VSWIR-specific part of the
     trait signal** (§24). At both areas spaceborne-like spectra keep the
     lignin and cellulose directions, also beyond the Landsat bands, while
-    Landsat-emulated cellulose has none. The extra recovery skill on top
-    of Landsat is VSWIR-specific at NEON only. Leaf economics adds nothing
-    beyond multi-date Landsat.
+    Landsat-emulated cellulose has none. The extra NDMI-recovery skill on
+    top of Landsat is VSWIR-specific at NEON only. Leaf economics adds at
+    most +0.003 beyond multi-date Landsat.
 17. **Transferred VSWIR retrievals do not hold up better than transferred
     Landsat proxies** (§25), with 25- or 10-component emulators. Losses
     in recovery skill are alike, or larger for VSWIR (`sierra_nf` 2018).
     In the Tahoe box and in 2018 an untrained multi-date Landsat block
-    matches or beats transferred VSWIR (by up to +0.043). VSWIR keeps
+    matches or beats transferred VSWIR (by up to +0.040). VSWIR keeps
     higher map agreement after transfer, which does not become recovery
     skill. 10 components fix the 25-component collapse of transferred
     native structural carbon in the Tahoe box.
@@ -4876,44 +5262,51 @@ and the GBM took it as missing.
     direction. Structural carbon holds on every substrate.
 20. **A spaceborne-like VSWIR time series does not consistently beat a
     Landsat time series of the same dates** (§28, no lidar).
-    - 2013: at NEON the 30 m and native series lead (+0.012 to +0.030),
+    - 2013: at NEON the 30 m and native series lead (+0.008 to +0.025),
       and the EMIT-like series leads only against the partly cloudy
-      nearest scenes. At `sierra_nf` they tie, or Landsat leads (−0.009).
+      nearest scenes. At `sierra_nf` the native series ties, and Landsat
+      leads the EMIT-like series (−0.009 to −0.011) and, with the clear
+      dates, the 30 m one (−0.010).
     - 2018 (NEON only; Aug 28 misses the `sierra_nf` pilot cells): Landsat
-      leads (−0.025 to −0.028).
-    - With both series in the model, VSWIR adds +0.009 to +0.045 for NDMI
+      leads (−0.021 to −0.025).
+    - With both series in the model, VSWIR adds +0.009 to +0.041 for NDMI
       recovery in every case.
 21. **For cycle-2 NDMI recovery one June 2018 Landsat scene matches the 2018
     AVIRIS traits** (§29). Beyond Env+S, legacy and the scene, the traits
-    add +0.000 (NEON) and +0.009 (`sierra_nf`); under three shuffled fold
-    assignments +0.010 to +0.013 and +0.008 to +0.016 (§31). For NIRv
-    recovery and resistance they add +0.007 to +0.021. The N, LMA, lignin and
-    cellulose directions survive the Landsat bands at about half strength.
+    add +0.005 (NEON, CI spanning 0) and +0.007 (`sierra_nf`); under three
+    shuffled fold assignments +0.009 to +0.010 and +0.007 to +0.015 (§31).
+    For NIRv recovery and NDMI resistance they add +0.009 to +0.020. The N,
+    LMA, lignin and cellulose directions survive the Landsat bands at about
+    half strength.
 22. **The Tahoe-box leaf-economics gap is not a retrieval effect** (§30). A
     Yosemite-trained retrieval applied to Tahoe spectra gives N and LMA no
     direction, while the same transfer between NEON and `sierra_nf` keeps
     it. Structural carbon holds with every retrieval.
 23. **In the first drought, a VSWIR series adds more to a Landsat series
     than as many extra Landsat dates do** (§31). For NDMI recovery: EMIT-like
-    +0.011 to +0.013, 30 m +0.011 to +0.020, at both areas, with either split
-    of six Landsat dates, under every fold assignment tried. In 2018 (NEON)
-    two more Landsat dates match or beat it (EMIT-like −0.003 to −0.013).
-    On top of the denser Landsat series VSWIR still adds. In cycle 2 a second
-    Landsat scene matches the 2018 traits for NDMI responses. Fold assignment
-    moves these contrasts by up to ±0.006, and §29's NEON +0.000 by up to
-    +0.013.
+    +0.011 to +0.012, 30 m +0.011 to +0.019, at both areas, with either split
+    of six Landsat dates, under every fold assignment tried. For NIRv
+    recovery the margin is small (+0.002 to +0.009) and EMIT-like ties. In
+    2018 (NEON) two more Landsat dates match or beat it (EMIT-like −0.005 to
+    −0.008). On top of the denser Landsat series VSWIR still adds. In cycle 2
+    a second Landsat scene matches the 2018 traits for NDMI responses. Fold
+    assignment moves these contrasts by up to 0.006; §29's NEON +0.005 is
+    +0.009 to +0.010 under shuffled folds and +0.001 on the Jul 5 cells.
 24. **The recovery shortfall is information, not model capacity** (§32).
     Tuned boosting adds ≤ +0.016 to Env+S for NDMI recovery, an MLP does
     worse, every trait and residual-trait gain survives under every learner
     (with and without lidar), and no learner makes the cross-drought
-    transfer work. For stress response at `sierra_nf` tuning adds +0.038,
-    and the trait gains are larger within the tuned learner.
+    transfer work. The MLP's transferred level collapses, and its pooled
+    NEON ranking turns positive only between elevation bands. For stress
+    response at `sierra_nf` tuning adds +0.024. The residual traits on the
+    default model still beat the tuned learner without them, and the
+    trait gains are larger within the tuned learner.
 25. **The Tahoe-box structural-carbon direction survives a Landsat scene**
-    (§33). Cycle 1, NDMI recovery: residual lignin −0.109 → −0.090 and
-    cellulose −0.116 → −0.095 beyond the nearest clear 2013 scene (−0.084 /
-    −0.092 beyond the June and Jul–Sep composites). Every CI excludes 0
-    under every fold assignment. That keeps more than 80% of the ρ, against
-    65–81% in the Yosemite box.
+    (§33). Cycle 1, NDMI recovery: residual lignin −0.110 → −0.088 and
+    cellulose −0.117 → −0.097 beyond the nearest clear 2013 scene (−0.085 /
+    −0.094 beyond the June and Jul–Sep composites). Every CI excludes 0
+    under every fold assignment. That keeps 80–83% of the ρ, against
+    66–83% in the Yosemite box.
 26. **Held-out sites in the Yosemite box** (§34). `yosemite_rest` (361,464
     undisturbed forest cells) and `seki` (389 cells, too few on their own)
     are defined on the trait-mosaic footprints. Elevation quartile cutpoints
@@ -4921,11 +5314,13 @@ and the GBM took it as missing.
     elevation alone.
 27. **The second-drought test, averaged over five fixed fold splits,
     passes on the pilot sites** (§35). With the tuned learner, the 2018
-    traits add +0.021 to +0.034 beyond Env+S + legacy (NDMI and NIRv
-    recovery, NDMI resistance; both sites; every split agrees). N, LMA and
-    lignin keep their directions beyond legacy and the 2018 Landsat scene at
-    both sites. Cellulose does not beyond legacy at NEON. Within elevation
-    quartiles the `sierra_nf` transfer ranks NDMI recovery correctly (§21).
+    traits add +0.018 to +0.035 beyond Env+S + legacy (NDMI and NIRv
+    recovery, NDMI resistance; both sites). Every split agrees for both
+    recovery targets; for `sierra_nf` NDMI resistance one of five split CIs
+    touches 0. N, LMA and lignin keep their directions beyond legacy and
+    the 2018 Landsat scene at both sites. Cellulose does not beyond legacy
+    at NEON. Within elevation quartiles the `sierra_nf` transfer ranks NDMI
+    recovery correctly (§21).
 28. **Most small contrasts survive reassigning blocks to folds** (§36).
     Three shuffled fold assignments beside the default leave robust:
     - the date-for-date VSWIR lead over a Landsat scene;
@@ -4933,18 +5328,20 @@ and the GBM took it as missing.
     - the AVIRIS-change add-on;
     - every neighbour-baseline gain;
     - every cycle-2 gain of the 2018 traits beyond legacy;
-    - the LVIS and ASO residual gains for resilience and stress response;
-    - the no-lidar skill kept (0.92–1.01).
+    - the residual gains for stress response over every lidar source,
+      including the NEON 2013 trees (+0.018 to +0.031), and for resilience
+      over LVIS and ASO;
+    - the no-lidar skill kept (0.93–1.02).
 
-    Fold-sensitive: stress response over the 2013 lidar trees at NEON
-    (+0.008 to +0.028) and resistance over ASO at NEON (+0.005 to
-    +0.010).
+    Fold-sensitive: resistance over ASO at NEON (+0.006 to +0.012) and
+    native AVIRIS against two Landsat composites at NEON (+0.006 to
+    +0.008).
 29. **A structural-carbon score passes where cellulose alone does not**
     (§37). The mean of z-scored lignin and cellulose keeps its negative
     direction with cycle-2 recovery on every residual base at both pilot
     sites, for NDMI and NIRv recovery, under every split. Beyond legacy and
-    the 2018 Landsat scene, NDMI recovery gives −0.046 [−0.074, −0.019]
-    (NEON) and −0.077 (`sierra_nf`). Lignin alone gives −0.066 and −0.089.
+    the 2018 Landsat scene, NDMI recovery gives −0.046 [−0.075, −0.020]
+    (NEON) and −0.077 (`sierra_nf`). Lignin alone gives −0.068 and −0.089.
 30. **Candidate definitions of the held-out remainder** (§38).
     - Pooling `seki` changes no cutpoint by more than 2 m.
     - A conifer filter or a 1,178 m floor removes about a third of
@@ -4959,65 +5356,72 @@ and the GBM took it as missing.
     elevation cutpoints; `seki` stays held out and is not tested.
 32. **The structural-carbon direction holds in the pilots' high country**
     (§40). Above each pilot's upper conifer quartile, pooled over both
-    pilots, the score on Env+S+Leg+L1 gives −0.084 [−0.127, −0.040] for
-    NDMI recovery (red-fir/subalpine cells: −0.086). It keeps its sign in
-    every subset; `sierra_nf` alone is borderline high up (−0.067, CI to
-    0), mostly because cellulose loses its direction there.
+    pilots, the score on Env+S+Leg+L1 gives −0.086 [−0.127, −0.041] for
+    NDMI recovery (red-fir/subalpine cells: −0.085). It keeps its sign in
+    every subset; `sierra_nf` alone is borderline high up (−0.069, CI just
+    excluding 0), mostly because cellulose loses its direction there.
 33. **A NAIP-based mortality product agrees with the lidar trees at SOAP,
     not at TEAK** (§41). At 90 m outside the flight-line mask, Stovall et
     al. (2019) vs the lidar-tree cohort gives ρ 0.84 at SOAP (Stovall
     −0.10) and ρ 0.37 at TEAK (Stovall +0.28, more than double). Timing
     cannot explain TEAK. The mortality results hold under both targets:
-    traits add +0.07 to +0.09 over Env+S, and lidar structure absorbs
-    nearly all of it. Residual traits stay ≤ +0.033, and none survives
-    every fold assignment under either target or any lidar source. A
-    gridding fix to the lidar-tree fraction moves nothing material.
+    traits add +0.06 to +0.08 over Env+S, and lidar structure absorbs
+    nearly all of it. Residual traits stay ≤ +0.040, and none survives
+    every fold assignment under either target or any lidar source; the
+    ASO residual (+0.021 to +0.030 under the default folds) comes closest.
+    A gridding fix to the lidar-tree fraction moves nothing material.
 34. **The SOAP–TEAK mortality contrast holds under both mortality
-    products** (§42). On the common cells, traits add +0.183 at SOAP vs
-    +0.060 at TEAK with the lidar-tree target, and +0.188 vs +0.038 with
+    products** (§42). On the common cells, traits add +0.161 at SOAP vs
+    +0.050 at TEAK with the lidar-tree target, and +0.199 vs +0.049 with
     the NAIP-based one. SOAP stays ahead under every fold assignment. The
-    two sites' CIs separate under the default assignment only.
+    two sites' CIs separate only under the default assignment, and for
+    the lidar-tree target on the common cells not even there.
 35. **The recovery trait gain is not canopy water, and it holds in dense
     canopies** (§43). Beyond the 2013 AVIRIS water retrievals, the
     Brodrick et al. (2019) canopy water maps, or both, residual traits add
-    +0.035 to +0.046 to NDMI recovery at NEON and +0.059 to +0.072 at
-    `sierra_nf` (+0.052 and +0.072 over Env+S), and still +0.021 to
-    +0.043 beyond lidar on top. The structural-carbon direction holds
+    +0.029 to +0.042 to NDMI recovery at NEON and +0.059 to +0.072 at
+    `sierra_nf` (+0.045 and +0.079 over Env+S), and still +0.022 to
+    +0.039 beyond lidar on top. The structural-carbon direction holds
     beyond canopy water (ρ −0.10 to −0.19). The mortality trait gain does
-    not: beyond the AVIRIS water layers it is −0.013, CI spanning 0, and
-    beyond the Brodrick maps it ranges −0.025 to +0.042 over fold
+    not: beyond the AVIRIS water layers it is +0.018, CI spanning 0, and
+    beyond the Brodrick maps it ranges −0.007 to +0.047 over fold
     assignments. The response signal strengthens with canopy cover
     (signal ratio 1.5 → 2.9 at NEON, 2.2 → 3.2 at `sierra_nf`). The trait
     gain and the score direction hold in the densest tercile, beyond ASO
-    too (+0.017 to +0.038).
+    too (+0.021 to +0.032).
 36. **No `stanislaus` test cell is inside the area of applicability of the
     pilot-trained model** (§44). The 2020–22 forcing puts them outside:
     the Tahoe box was wetter, relative to normal and in its normals, than
     either pilot. Without the climate features 63–68% are inside, 88–91%
-    of the upper elevation stratum and 37–40% of the lowest.
-37. **Slow recovery from 2012–16 does not predict 2020–22 death at NEON**
-    (§45; 8,959 cells). No cycle-1 response adds skill to the 2020–22
-    base at TEAK under any fold assignment. Within strata the sign is as
-    expected (ρ −0.06 to −0.09) but weak. Resilience goes with more death
-    raw, the sign of Tai et al. (2023), and with less once the environment
-    is held. Residual lignin and cellulose go with more 2012–16 mortality
-    (+0.11 to +0.15) under both mortality products.
+    of the upper elevation stratum and 37–40% of the lowest. At the pilots
+    themselves, no 2020–22 cell is inside the 2012–16 AOA, even with both
+    pilots pooled: the 2020–22 SPEI4 minimum is far milder than 2012–16's.
+37. **Slow recovery from 2012–16 does not robustly predict 2020–22 death
+    at NEON** (§45; 8,959 cells). At TEAK the default fold assignment
+    gives small gains for resilience and all three cycle-1 responses
+    (+0.03), but no shuffled assignment reproduces them (≤ +0.008).
+    Within strata the sign is as expected (ρ −0.06 to −0.09) but weak.
+    Resilience goes with more death raw, the sign of Tai et al. (2023),
+    and with less once the environment is held. Residual lignin and
+    cellulose go with more 2012–16 mortality (+0.12 to +0.15) under both
+    mortality products.
 38. **Annual GEDI-fused structure agrees with lidar but does not replace
     it** (§46). AEF canopy height ranks ASO better than GLAD does (ρ
-    0.74–0.77 vs 0.66–0.67). The 2015 Landsat-model map is free of the
-    die-off; the 2016 map is not. As the cycle-1 structure it adds at most
-    0.02 over Env+S. The recovery trait gain beyond it matches that beyond
-    lidar, but it does not absorb the mortality trait gain the way the
-    NEON 2013 trees do (Tres +0.052 vs −0.000). With AEF structure in the
-    second-drought rule, T18 still adds +0.018 to +0.027 beyond legacy,
-    every CI above 0. AEF height loss 2019 → 2022 tracks the 2020–22 tree
-    deaths (ρ −0.16).
+    0.74–0.77 vs 0.66–0.67). The 2015 Landsat-model map barely registers
+    the die-off (+0.013 to mortality over Env+S, nothing beyond the 2013
+    lidar trees); the 2016 map registers it. As the cycle-1 structure it
+    adds at most 0.011 over Env+S. The recovery trait gain beyond it
+    matches that beyond lidar, but it does not absorb the mortality trait
+    gain the way the NEON 2013 trees do (Tres +0.042 vs −0.001). With AEF
+    structure in the second-drought rule, T18 still adds +0.020 to +0.026
+    beyond legacy, every CI above 0. AEF height loss 2019 → 2022 tracks the
+    2020–22 tree deaths (ρ −0.16).
 39. **The held-out AOA is fixed** (§47). In the feature space without
     climate, 62.8% of the `stanislaus` test cells (31,056 of 49,442) and
     60.1% of the `yosemite_rest` ones (141,015 of 234,713; 79% of those with
     every feature) lie inside the pilots' AOA. Membership is fixed in
     `config/heldout_aoa.yml`. With the 2020–22 forcing, none of
-    `stanislaus` is inside but 24% of `yosemite_rest` is. Adding a single CWD
+    `stanislaus` is inside but 22% of `yosemite_rest` is. Adding a single CWD
     anomaly changes nothing.
 40. **The 2020–22 drought was hotter, not drier, than 2012–16** (§48). Per
     year both had 55–67% of normal precipitation and a similar or larger CWD
@@ -5032,38 +5436,41 @@ and the GBM took it as missing.
     +0.48 with 4-year windows). But it flips to +0.35 to +0.73 against a
     2008–11 baseline. Against cycle-2 recovery, which shares no window with
     cycle 1, it shrinks to −0.08 to −0.56, and to 0.00 to −0.21 on
-    harmonized composites. Lidar-measured canopy loss explains none of the
-    legacy effect, and overshoot little. Cycle-1 resistance persists
-    (partial ρ +0.13 to +0.17). Exposure to the 1999–2002 drought did not
+    harmonized composites. Canopy loss, measured by lidar trees or by
+    GEDI-fused height, adds at most 0.01, and overshoot little. Cycle-1
+    resistance persists (R² gain +0.044 / +0.062; partial ρ +0.16 at
+    `sierra_nf`, +0.08 at NEON with a CI touching 0). Exposure to the
+    1999–2002 drought did not
     dampen 2012–16 canopy loss in the `yosemite_rest` cells it covers (R²
     gain ≤ +0.001); no pilot cell lies in that drought's mask.
 42. **At NEON the mortality trait gain is not a composition proxy** (§50).
     Within conifer cells (88% of them), lidar still absorbs it (Tres beyond
-    the 2013 trees −0.02 to +0.02). The gain is largest in pine stands,
-    and lidar absorbs it there too. Residual lignin and cellulose go with
-    more mortality under every ADS agent. The association survives lidar in
-    fir-engraver and mountain-pine-beetle cells and vanishes in
+    the 2013 trees −0.02 to +0.02 under every fold assignment). The gain is
+    largest in pine stands, and lidar absorbs it there too. Residual lignin
+    and cellulose go with more mortality under every ADS agent. The
+    association survives lidar in fir-engraver cells, weakens to a CI
+    reaching 0 in mountain-pine-beetle cells, and vanishes in
     western-pine-beetle cells. No density form (stems, a host-density
     proxy, canopy cover taller than the median tree) adds to lidar height
     and crown size.
 43. **The recovery trait gain survives the climate of the recovery years**
-    (§51). Removing a climate counterfactual from recovery leaves T and
-    Tres unchanged or larger. NDMI Tres: +0.059 vs +0.053 (NEON), +0.079
-    vs +0.075 (`sierra_nf`); beyond the NEON 2013 trees +0.042 vs +0.043.
-    Adding the 2017–19 wetness leaves Tres unchanged, and structural
+    (§51). Removing a climate counterfactual from recovery leaves NDMI T
+    and Tres unchanged or larger. NDMI Tres: +0.052 vs +0.044 (NEON),
+    +0.079 vs +0.079 (`sierra_nf`); beyond the NEON 2013 trees +0.049 vs
+    +0.045. Adding the 2017–19 wetness leaves Tres unchanged, and structural
     carbon keeps its negative sign. The counterfactual is weak: it does not
     transfer to 2012–13, and it extrapolates to the wet years. The 2017–19
     level against the counterfactual loses Tres beyond lidar. N's effect
     does not depend consistently on the recovery-window wetness, which
     varies little within a site. 59–74% of cells were not back by 2019.
     Traits add skill in censored cells too, but the flag adds at most
-    0.01–0.015 to Env+S+Leg for 2020–22.
+    about 0.01 to Env+S+Leg for 2020–22.
 44. **The structural-carbon direction holds on spring and fall flights**
     (§52). On the 2013–15 spring and fall mosaics it goes with worse NDMI
-    recovery in every site and year, as in June. Beyond ASO it gives −0.03
-    to −0.14 off June against −0.11 to −0.16 in June. Fall lignin and
+    recovery in every site and year, as in June. Beyond ASO it gives −0.04
+    to −0.13 off June against −0.11 to −0.17 in June. Fall lignin and
     cellulose sit 1.5–4 June SDs higher, but each season ranks stands much
-    as June does. Chlorophyll shows no Tahoe-box direction (−0.01 to +0.07)
+    as June does. Chlorophyll shows no Tahoe-box direction (−0.02 to +0.07)
     where N shows none.
 45. **TEAK mortality is about 0.25–0.40, and the independent references
     rank TEAK as the lidar trees do** (§53). The disagreement between the two
@@ -5081,7 +5488,10 @@ and the GBM took it as missing.
     is finite everywhere and best calibrated on held-out reference years.
     It keeps a fixed 1980–2005 reference, with stored parameters for
     standardizing later years. The 2014–16 minimum SPEI4 changes
-    substantially (old vs new ρ 0.41–0.71); 2020–22 barely changes.
+    substantially (old vs new ρ 0.41–0.71); 2020–22 barely changes. Every
+    SPEI-dependent result above was rerun with it, and stress response is
+    now defined in every cell. The largest consequence: no 2020–22 pilot
+    cell lies inside the 2012–16 area of applicability (§44).
 
 ## Code
 
@@ -5106,7 +5516,8 @@ and the GBM took it as missing.
 `--rule-directions-only`, `--conifer-only`, `--rule-subset`, `--rule-pool`; `ECOPRO_JOBS` worker processes
 via `response_common.pmap`),
 `proto_transfer_diagnostics.py`,
-`proto_structure_from_spectra.py` (`--fold-seed`, `--tag`), `proto_trait_diversity.py`,
+`proto_structure_from_spectra.py` (`--fold-seed`, `--tag`; `--structure`
+defaults to the three lidar sources aso, lvis2008 and neon2013), `proto_trait_diversity.py`,
 `proto_spaceborne_sim.py` (`refl` with `--year`, `simulate` with
 `--l8`/`--seed`, `compare`), `proto_spaceborne_only.py` (`compare` with
 `--no-stack`, `carbon` with `--resid-landsat` and `--skip-ladder`; both
