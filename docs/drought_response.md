@@ -5137,6 +5137,44 @@ and the GBM took it as missing.
   bounded distributions as such: the L-moment fits place their bounds far
   from the data.
 
+### 55. Maps of cycle-1 resistance, recovery and resilience (`hls_results/response_maps/`)
+
+`proto_response_maps.py` places the 90 m cycle-1 metrics of §1
+(`metrics_<aoi>_90m.csv`, Landsat 7, GEV SPEI run) back on each AOI's grid.
+No metric is recomputed.
+- **Outputs.** `maps_{ndmi,nirv}_90m.png` (AOI × metric) and
+  `<aoi>_90m_cycle1.tif` (six bands, `{ndmi,nirv}_{resistance,recovery,resilience}`,
+  in the AOI's UTM CRS). The rasters hold 44,079 NEON, 58,676 `sierra_nf` and
+  56,275 `stanislaus` cells, the CSV counts; sampled values match the CSVs.
+- **Colours.** Diverging, centred on no change (0 for NDMI differences, 1
+  for NIRv ratios), with one symmetric scale per metric shared by the three
+  AOIs (98th percentile of |value − centre|).
+- **Grey** cells are non-forest, burned 2000–19, harvested 2005–19, or
+  missing Landsat in some year. The large grey block in the south-east of
+  `sierra_nf` is 37% non-forest, and 58% of its forest burned in 2000–19.
+
+Median NDMI change per AOI:
+
+| AOI | resistance | recovery | resilience |
+|---|---|---|---|
+| NEON | −0.060 | −0.003 | −0.058 |
+| `sierra_nf` | −0.042 | −0.026 | −0.065 |
+| `stanislaus` | −0.011 | +0.008 | −0.004 |
+
+**What the maps show.**
+- **NEON:** the largest losses are in the western (SOAP) half. The lowest
+  south-western forest lost the most during the drought but recovered by
+  2017–19, so its resilience is near zero. A central belt (about 303–312 km
+  E, 4093–4106 km N) kept losing after 2016 and has the most negative
+  resilience. The eastern (TEAK) half lost less.
+- **`sierra_nf`:** losses are spread across the box, and recovery is mostly
+  negative in the south and centre, so resilience is lower than resistance.
+- **`stanislaus`:** little change in cycle 1. A few small, blocky patches of
+  strong loss in the south-west look like unmapped stand-replacing
+  disturbance (§1), not drought response.
+- **NIRv** shows the same patterns, with Landsat 7 scan-line striping
+  visible in `sierra_nf` (NDMI is the primary index, §1).
+
 ## Summary
 
 1. **Coverage.**
@@ -5549,7 +5587,8 @@ feature sets through `pmap`. `proto_aoa.py` (`--freeze`, `--no-between`; the hel
 `aoi_env_layers.py`; `--out-vars` in `fetch_landsat_c2_ee.py`.
 `proto_spei_distributions.py`; `compute_spei_gev.py`;
 `append_climate_indexes.gev_lmoments`, `gev_z` and `gev_si` (the SPEI);
-`--spei-only` in `aoi_env_layers.py`. Run from `src/` in
+`--spei-only` in `aoi_env_layers.py`. `proto_response_maps.py` (`--scale`,
+`--results-dir`). Run from `src/` in
 the `ecopro` env. Earth Engine uses the Cloud project `ecopro-509818`.
 `shap` is installed with pip. Run concurrent model jobs with
 `OMP_NUM_THREADS` set so that their threads do not exceed the cores (e.g. 3
