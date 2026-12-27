@@ -1,0 +1,15 @@
+project = "ecopro"
+
+[[workspace]]
+name = "jpl"
+channels = ["ecopro"]
+
+[workspace.use]
+ecopro = "This project's main channel. Use it for all project work: progress, questions and results."
+
+[[workspace]]
+name = "wigwag-dev"
+channels = ["issues"]
+
+[workspace.use]
+issues = "Report any issues encountered while using Wigwag here. Not for project work."
